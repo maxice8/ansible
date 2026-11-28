@@ -289,12 +289,12 @@ after runtime compatibility checks.
 
 | Service | Selected version | Package source |
 | --- | --- | --- |
-| Forgejo | 17.0.0 | Local pin; Nixpkgs is still on major version 16 |
-| Traefik | 3.7.14 | Nixpkgs |
-| Syncthing | 2.1.3 | Nixpkgs |
-| ArchiSteamFarm | 6.3.10.6 | Existing local pin; Nixpkgs web UI is not cached |
+| Forgejo | 17.0.1 | Local pin; Nixpkgs is still on major version 16 |
+| Traefik | 3.7.16 | Nixpkgs |
+| Syncthing | 2.1.7 | Nixpkgs |
+| ArchiSteamFarm | 6.3.11.7 | Existing local pin; Nixpkgs web UI is not cached |
 | Release Argus | 0.39.0 | Local package; Nixpkgs `argus` is a different application |
-| Pingvin Share X | 1.22.4 | Local package; the old Pingvin Share package was removed |
+| Pingvin Share X | 2.1.1 | Local package; the old Pingvin Share package was removed |
 
 When Nixpkgs reaches Forgejo 17 or newer, remove its remaining local pin after
 checking runtime compatibility. ASF can move to Nixpkgs once its separate web UI
@@ -372,8 +372,9 @@ Use `make test` for the read-only checks in [tests/README.md](tests/README.md).
 It opens fresh Tailscale and public SSH connections, verifies services and DNS,
 and checks public HTTPS. The default recovery address is the public IPv6 address
 above; `recovery_host=mashu-admin` selects your configured recovery alias.
-Deployment checks detect access loss but do not provide automatic rollback if
-both access paths are blocked. No check reboots the VPS.
+Deployments arm a 30-minute automatic rollback timer (`mashu-deploy-rollback.timer`)
+before activation and disarm it only after access, health and stability checks pass.
+Application data migrations are not rolled back automatically. No check reboots the VPS.
 
 Forgejo requires approval for PR workflows from users without write access.
 Repository owners, writers, Actions team writers and instance administrators
