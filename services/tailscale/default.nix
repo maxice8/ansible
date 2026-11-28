@@ -54,15 +54,10 @@ in
       "sops-install-secrets.service"
     ];
     path = [ tailscale ];
-    script = ''
-      export TS_AUTHKEY="$(< "$CREDENTIALS_DIRECTORY/auth-key")"
-      exec ${pkgs.python3}/bin/python3 ${../../scripts/configure_tailscale.py}
-    '';
     serviceConfig = import ../hardening.nix // {
       Type = "oneshot";
       RemainAfterExit = true;
-      RuntimeDirectory = "tailscale-enroll";
-      RuntimeDirectoryMode = "0700";
+      ExecStart = "${pkgs.python3}/bin/python3 ${../../scripts/configure_tailscale.py}";
       LoadCredential = [ "auth-key:${config.sops.secrets.tailscale-auth-key.path}" ];
       TimeoutStartSec = "90s";
     };
