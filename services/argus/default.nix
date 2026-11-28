@@ -7,6 +7,7 @@
 }:
 let
   argus = pkgs.callPackage ../../pkgs/release-argus.nix { };
+  uid = toString config.users.users.argus.uid;
   selected = {
     argus = {
       repo = "release-argus/Argus";
@@ -149,8 +150,8 @@ let
     };
     Service = import ../hardening.nix // {
       # Numeric host identity preserves state ownership and UID-scoped firewall rules.
-      User = "5007";
-      Group = "5007";
+      User = uid;
+      Group = uid;
       StateDirectory = "data/argus";
       StateDirectoryMode = "0700";
       WorkingDirectory = "/var/lib/data/argus";
@@ -172,36 +173,9 @@ let
         "AF_NETLINK"
       ];
       MemoryDenyWriteExecute = true;
-      IPAddressDeny = [
-        "169.254.0.0/16"
-        "fe80::/10"
-      ];
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = "ipv4:tcp:8081";
     };
     Install.WantedBy = "system-manager.target";
-  };
-  unit = pkgs.writeText "argus.service" (
-    lib.generators.toINI { listsAsDuplicateKeys = true; } unitSettings
-  );
-  # Bundle the unit and its referenced Nix runtime closure into a read-only image.
-  image = pkgs.portableService {
-    pname = "argus";
-    version = argus.version;
-    description = "Mashu Release Argus";
-    units = [ unit ];
-    # The hidden config reference creates the state mountpoint in the read-only image.
-    symlinks = [
-      {
-        object = configFile;
-        symlink = "var/lib/data/argus/.image-config";
-      }
-    ];
   };
 in
 {
@@ -220,8 +194,10 @@ in
     policy = ./firewall.nft;
   };
   systemd.services.argus = import ../portable.nix {
-    inherit image;
+    inherit config lib pkgs;
     name = "argus";
+    version = argus.version;
+    description = "Mashu Release Argus";
     settings = unitSettings;
   };
 }

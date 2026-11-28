@@ -8,6 +8,7 @@
 }:
 let
   pocket-id = pkgs.pocket-id;
+  uid = toString config.users.users.pocket-id.uid;
   hardening = import ../hardening.nix;
   environment = {
     APP_URL = "https://id.maxice8.com";
@@ -48,8 +49,8 @@ let
     };
     Service = hardening // {
       # Preserve the host identity used by existing state and firewall rules.
-      User = "5004";
-      Group = "5004";
+      User = uid;
+      Group = uid;
       Environment = lib.mapAttrsToList (name: value: "${name}=${value}") environment;
       StateDirectory = "data/pocket-id";
       StateDirectoryMode = "0700";
@@ -66,39 +67,12 @@ let
         "AF_INET6"
         "AF_NETLINK"
       ];
-      IPAddressDeny = [
-        "169.254.0.0/16"
-        "fe80::/10"
-      ];
-      # Allow port zero for outbound UDP and Go family probes, plus only named listeners.
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [
         "ipv4:tcp:1411"
         "ipv4:udp:1414"
       ];
     };
     Install.WantedBy = "system-manager.target";
-  };
-  unit = pkgs.writeText "pocket-id.service" (
-    lib.generators.toINI { listsAsDuplicateKeys = true; } unitSettings
-  );
-  image = pkgs.portableService {
-    pname = "pocket-id";
-    version = pocket-id.version;
-    description = "Mashu Pocket ID";
-    units = [ unit ];
-    # Pre-create the host state mountpoint in the read-only image.
-    symlinks = [
-      {
-        object = unit;
-        symlink = "var/lib/data/pocket-id/.image-unit";
-      }
-    ];
   };
 in
 {
@@ -114,8 +88,10 @@ in
     policy = ./firewall.nft;
   };
   systemd.services.pocket-id = import ../portable.nix {
-    inherit image;
+    inherit config lib pkgs;
     name = "pocket-id";
+    version = pocket-id.version;
+    description = "Mashu Pocket ID";
     settings = unitSettings;
   };
 }

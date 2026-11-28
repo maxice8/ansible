@@ -1,8 +1,14 @@
 # Run ArchiSteamFarm in a service image. Keep bot data outside the image.
 # Allow Steam connections to public addresses. Block other host and private services.
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   asf = pkgs.callPackage ../../pkgs/archisteamfarm.nix { };
+  uid = toString config.users.users.archisteamfarm.uid;
   hardening = import ../hardening.nix;
   environment = {
     HOME = "/var/lib/data/archisteamfarm";
@@ -31,8 +37,8 @@ let
     };
     Service = hardening // {
       Environment = lib.mapAttrsToList (name: value: "${name}=${value}") environment;
-      User = "5013";
-      Group = "5013";
+      User = uid;
+      Group = uid;
       StateDirectory = "data/archisteamfarm";
       StateDirectoryMode = "0700";
       WorkingDirectory = "/var/lib/data/archisteamfarm";
@@ -48,38 +54,9 @@ let
         "AF_INET6"
         "AF_NETLINK"
       ];
-      IPAddressDeny = [
-        "169.254.0.0/16"
-        "fe80::/10"
-      ];
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [ "ipv4:tcp:1242" ];
     };
     Install.WantedBy = "system-manager.target";
-  };
-  unit = pkgs.writeText "archisteamfarm.service" (
-    lib.generators.toINI { listsAsDuplicateKeys = true; } unitSettings
-  );
-  image = pkgs.portableService {
-    pname = "archisteamfarm";
-    version = asf.version;
-    description = "Mashu ArchiSteamFarm";
-    units = [ unit ];
-    symlinks = [
-      {
-        object = "${asf}/lib/ASF/www";
-        symlink = "etc/archisteamfarm/www";
-      }
-      {
-        object = unit;
-        symlink = "var/lib/data/archisteamfarm/.image-unit";
-      }
-    ];
   };
 in
 {
@@ -90,8 +67,16 @@ in
     policy = ./firewall.nft;
   };
   systemd.services.archisteamfarm = import ../portable.nix {
-    inherit image;
+    inherit config lib pkgs;
     name = "archisteamfarm";
+    version = asf.version;
+    description = "Mashu ArchiSteamFarm";
     settings = unitSettings;
+    symlinks = [
+      {
+        object = "${asf}/lib/ASF/www";
+        symlink = "etc/archisteamfarm/www";
+      }
+    ];
   };
 }

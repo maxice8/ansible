@@ -29,4 +29,16 @@
   RestrictRealtime = true;
   LockPersonality = true;
   SystemCallArchitectures = "native";
+  # Block link-local metadata addresses by default; services may refine this.
+  IPAddressDeny = [
+    "169.254.0.0/16"
+    "fe80::/10"
+  ];
+  # Deny named TCP and UDP port binds; allow port zero for outbound clients and explicit listeners.
+  SocketBindDeny = [
+    "ipv4:tcp:1-65535"
+    "ipv6:tcp:1-65535"
+    "ipv4:udp:1-65535"
+    "ipv6:udp:1-65535"
+  ];
 }

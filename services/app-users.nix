@@ -23,7 +23,7 @@ let
   };
 in
 {
-  services.userborn.enable = lib.mkForce true;
+  services.userborn.enable = true;
   users.users = lib.mkForce (
     lib.mapAttrs (
       name: uid:

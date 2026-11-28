@@ -9,6 +9,7 @@
 let
   # The Swiss dependency excludes Go 1.27.
   pomerium = pkgs.pomerium.override { buildGoModule = pkgs.buildGo126Module; };
+  uid = toString config.users.users.pomerium.uid;
   credentials = [
     "cookie-secret"
     "shared-secret"
@@ -53,8 +54,8 @@ let
     };
     Service = hardening // {
       Environment = lib.mapAttrsToList (name: value: "${name}=${value}") environment;
-      User = "5003";
-      Group = "5003";
+      User = uid;
+      Group = uid;
       StateDirectory = "data/pomerium";
       StateDirectoryMode = "0700";
       WorkingDirectory = "/var/lib/data/pomerium";
@@ -70,17 +71,6 @@ let
         "AF_INET6"
         "AF_NETLINK"
       ];
-      IPAddressDeny = [
-        "169.254.0.0/16"
-        "fe80::/10"
-      ];
-      # Port zero supports Go's probes; upstream also binds allocated ephemeral ports.
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [
         "ipv4:tcp:8080"
         "ipv4:tcp:5443"
@@ -90,21 +80,6 @@ let
       ];
     };
     Install.WantedBy = "system-manager.target";
-  };
-  unit = pkgs.writeText "pomerium.service" (
-    lib.generators.toINI { listsAsDuplicateKeys = true; } unitSettings
-  );
-  image = pkgs.portableService {
-    pname = "pomerium";
-    version = pomerium.version;
-    description = "Mashu Pomerium";
-    units = [ unit ];
-    symlinks = [
-      {
-        object = unit;
-        symlink = "var/lib/data/pomerium/.image-unit";
-      }
-    ];
   };
 in
 {
@@ -133,8 +108,10 @@ in
     policy = ./firewall.nft;
   };
   systemd.services.pomerium = import ../portable.nix {
-    inherit image;
+    inherit config lib pkgs;
     name = "pomerium";
+    version = pomerium.version;
+    description = "Mashu Pomerium";
     settings = unitSettings;
   };
 }

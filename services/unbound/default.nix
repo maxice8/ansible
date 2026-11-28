@@ -97,13 +97,6 @@ in
         "AF_NETLINK"
       ];
       MemoryDenyWriteExecute = true;
-      # Permit port zero for outbound TCP; only DNS may bind a named port.
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [
         "ipv4:tcp:53"
         "ipv4:udp:53"

@@ -1,6 +1,7 @@
 # Configure System Manager, secrets and the service data directory.
 # Modules receive flake inputs through specialArgs.
-{ inputs, ... }: {
+{ inputs, lib, ... }:
+{
   imports = [
     inputs.sops-nix.nixosModules.sops
     ./nix-maintenance.nix
@@ -8,7 +9,7 @@
 
   # Keep Ubuntu's Nix daemon, SSH and privilege tools.
   nix.enable = false;
-  services.userborn.enable = false;
+  services.userborn.enable = lib.mkDefault false;
   security.sudo.enable = false;
   security.enableWrappers = false;
   services.openssh.enable = false;

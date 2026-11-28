@@ -97,16 +97,6 @@ in
         "AF_INET"
         "AF_INET6"
       ];
-      IPAddressDeny = [
-        "169.254.0.0/16"
-        "fe80::/10"
-      ];
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [ "ipv4:tcp:9898" ];
     };
   };

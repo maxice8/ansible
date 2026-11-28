@@ -8,6 +8,7 @@
 }:
 let
   syncthing = pkgs.syncthing;
+  uid = toString config.users.users.syncthing.uid;
   hardening = import ../hardening.nix;
   environment = {
     HOME = "/var/lib/data/syncthing";
@@ -35,8 +36,8 @@ let
     };
     Service = hardening // {
       Environment = lib.mapAttrsToList (name: value: "${name}=${value}") environment;
-      User = "5001";
-      Group = "5001";
+      User = uid;
+      Group = uid;
       StateDirectory = "data/syncthing";
       StateDirectoryMode = "0700";
       WorkingDirectory = "/var/lib/data/syncthing";
@@ -60,13 +61,6 @@ let
         "AF_NETLINK"
       ];
       IPAddressDeny = [ "169.254.0.0/16" ];
-      # Port zero supports Go's family probes/outbound UDP; named listeners stay fixed.
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [
         "ipv4:tcp:8384"
         "ipv4:tcp:22000"
@@ -78,21 +72,6 @@ let
       ];
     };
     Install.WantedBy = "system-manager.target";
-  };
-  unit = pkgs.writeText "syncthing.service" (
-    lib.generators.toINI { listsAsDuplicateKeys = true; } unitSettings
-  );
-  image = pkgs.portableService {
-    pname = "syncthing";
-    version = syncthing.version;
-    description = "Mashu Syncthing";
-    units = [ unit ];
-    symlinks = [
-      {
-        object = unit;
-        symlink = "var/lib/data/syncthing/.image-unit";
-      }
-    ];
   };
 in
 {
@@ -107,8 +86,10 @@ in
     policy = ./firewall.nft;
   };
   systemd.services.syncthing = import ../portable.nix {
-    inherit image;
+    inherit config lib pkgs;
     name = "syncthing";
+    version = syncthing.version;
+    description = "Mashu Syncthing";
     settings = unitSettings;
   };
   systemd.services.syncthing-heartbeat = {

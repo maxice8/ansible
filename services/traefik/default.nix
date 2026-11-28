@@ -9,6 +9,7 @@
 let
   settings = import ./settings.nix;
   traefik = pkgs.traefik;
+  uid = toString config.users.users.traefik.uid;
   hardening = import ../hardening.nix;
   staticConfig = pkgs.writeText "traefik-static.json" (builtins.toJSON settings.static);
   # The file provider requires a .yaml/.toml filename; JSON is valid YAML.
@@ -38,8 +39,8 @@ let
         "CF_DNS_API_TOKEN_FILE=/run/credentials/traefik.service/cloudflare-token"
         "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
       ];
-      User = "5002";
-      Group = "5002";
+      User = uid;
+      Group = uid;
       StateDirectory = "data/traefik";
       StateDirectoryMode = "0700";
       LoadCredential = [ "cloudflare-token:${config.sops.secrets.cloudflare-dns-token.path}" ];
@@ -51,18 +52,6 @@ let
       # Only the public low ports require this capability.
       CapabilityBoundingSet = "CAP_NET_BIND_SERVICE";
       AmbientCapabilities = "CAP_NET_BIND_SERVICE";
-      IPAddressDeny = [
-        "169.254.0.0/16"
-        "fe80::/10"
-      ];
-      # Go probes IPv6 by binding port 0. Deny named ports while permitting that probe;
-      # port-0 listeners still need the host firewall's ingress restrictions.
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [
         "ipv4:tcp:80"
         "ipv6:tcp:80"
@@ -72,26 +61,6 @@ let
       ];
     };
     Install.WantedBy = "system-manager.target";
-  };
-  unit = pkgs.writeText "traefik.service" (
-    lib.generators.toINI { listsAsDuplicateKeys = true; } unitSettings
-  );
-  image = pkgs.portableService {
-    pname = "traefik";
-    version = traefik.version;
-    description = "Mashu Traefik";
-    units = [ unit ];
-    symlinks = [
-      {
-        object = routes;
-        symlink = "etc/traefik/routes.yaml";
-      }
-      # Pre-create the host state mountpoint in the read-only image.
-      {
-        object = unit;
-        symlink = "var/lib/data/traefik/.image-unit";
-      }
-    ];
   };
 in
 {
@@ -108,8 +77,16 @@ in
     policy = ./firewall.nft;
   };
   systemd.services.traefik = import ../portable.nix {
-    inherit image;
+    inherit config lib pkgs;
     name = "traefik";
+    version = traefik.version;
+    description = "Mashu Traefik";
     settings = unitSettings;
+    symlinks = [
+      {
+        object = routes;
+        symlink = "etc/traefik/routes.yaml";
+      }
+    ];
   };
 }

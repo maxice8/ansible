@@ -8,6 +8,7 @@
 }:
 let
   forgejo = pkgs.callPackage ../../pkgs/forgejo.nix { };
+  uid = toString config.users.users.forgejo.uid;
   command = "${forgejo}/bin/forgejo --work-path /var/lib/data/forgejo --custom-path /var/lib/data/forgejo/gitea --config %d/app.ini";
   hardening = import ../hardening.nix;
   environment = {
@@ -26,8 +27,8 @@ let
     SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
   };
   # Git hooks use /usr/bin/env bash; Git and SSH also need a shell and passwd lookup.
-  passwd = pkgs.writeText "forgejo-passwd" "forgejo:x:5005:5005:Forgejo:/var/lib/data/forgejo/gitea/git:/bin/sh\n";
-  group = pkgs.writeText "forgejo-group" "forgejo:x:5005:\n";
+  passwd = pkgs.writeText "forgejo-passwd" "forgejo:x:${uid}:${uid}:Forgejo:/var/lib/data/forgejo/gitea/git:/bin/sh\n";
+  group = pkgs.writeText "forgejo-group" "forgejo:x:${uid}:\n";
   unitSettings = {
     Unit = {
       Description = "Forgejo portable service";
@@ -50,8 +51,8 @@ let
     };
     Service = hardening // {
       Environment = lib.mapAttrsToList (name: value: "${name}=${value}") environment;
-      User = "5005";
-      Group = "5005";
+      User = uid;
+      Group = uid;
       StateDirectory = "data/forgejo";
       StateDirectoryMode = "0700";
       WorkingDirectory = "/var/lib/data/forgejo";
@@ -69,16 +70,6 @@ let
         "AF_INET6"
         "AF_NETLINK"
       ];
-      IPAddressDeny = [
-        "169.254.0.0/16"
-        "fe80::/10"
-      ];
-      SocketBindDeny = [
-        "ipv4:tcp:1-65535"
-        "ipv6:tcp:1-65535"
-        "ipv4:udp:1-65535"
-        "ipv6:udp:1-65535"
-      ];
       SocketBindAllow = [
         "ipv4:tcp:3000"
         "ipv4:tcp:2222"
@@ -87,14 +78,25 @@ let
     };
     Install.WantedBy = "system-manager.target";
   };
-  unit = pkgs.writeText "forgejo.service" (
-    lib.generators.toINI { listsAsDuplicateKeys = true; } unitSettings
-  );
-  image = pkgs.portableService {
-    pname = "forgejo";
+in
+{
+  sops.secrets.forgejo-config = {
+    sopsFile = ../../secrets/mashu.sops.yaml;
+    key = "forgejo_app_ini";
+    restartUnits = [ "forgejo.service" ];
+  };
+  environment.etc."nftables/forgejo.nft".source = ./firewall.nft;
+  systemd.services.forgejo-network = import ../firewall.nix {
+    inherit pkgs;
+    name = "forgejo";
+    policy = ./firewall.nft;
+  };
+  systemd.services.forgejo = import ../portable.nix {
+    inherit config lib pkgs;
+    name = "forgejo";
     version = forgejo.version;
     description = "Mashu Forgejo";
-    units = [ unit ];
+    settings = unitSettings;
     symlinks = [
       {
         object = "${pkgs.bash}/bin/sh";
@@ -112,28 +114,6 @@ let
         object = group;
         symlink = "etc/group";
       }
-      {
-        object = unit;
-        symlink = "var/lib/data/forgejo/.image-unit";
-      }
     ];
-  };
-in
-{
-  sops.secrets.forgejo-config = {
-    sopsFile = ../../secrets/mashu.sops.yaml;
-    key = "forgejo_app_ini";
-    restartUnits = [ "forgejo.service" ];
-  };
-  environment.etc."nftables/forgejo.nft".source = ./firewall.nft;
-  systemd.services.forgejo-network = import ../firewall.nix {
-    inherit pkgs;
-    name = "forgejo";
-    policy = ./firewall.nft;
-  };
-  systemd.services.forgejo = import ../portable.nix {
-    inherit image;
-    name = "forgejo";
-    settings = unitSettings;
   };
 }
