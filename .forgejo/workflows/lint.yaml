@@ -58,7 +58,7 @@ jobs:
         run: python3 -m unittest discover
 
       - name: Check bootstrap syntax
-        run: bash -n bootstrap.sh
+        run: sh -n bootstrap.sh
 
       - name: Validate component update mappings
         run: python3 scripts/update_component.py --check
