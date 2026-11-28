@@ -41,11 +41,11 @@ RELEASE = re.compile(
 )
 
 
-def replace_one(text: str, pattern: str, value: str) -> str:
+def replace_one(text: str, pattern: str | re.Pattern[str], value: str) -> str:
     """Require the exact pin layout rather than silently editing the wrong field."""
-    regex = re.compile(pattern)
+    regex = pattern if isinstance(pattern, re.Pattern) else re.compile(pattern)
     if len(regex.findall(text)) != 1:
-        raise RuntimeError(f"expected one match for {pattern!r}")
+        raise RuntimeError(f"expected one match for {regex.pattern!r}")
     return regex.sub(lambda m: m[1] + value + m[3], text)
 
 
@@ -62,11 +62,13 @@ def download_sha256(url: str) -> str:
 
 def package_update(text: str, version: str) -> str:
     """Resolve the package's own release URL for both supported architectures."""
-    text = replace_one(text, VERSION.pattern, version)
+    text = replace_one(text, VERSION, version)
     urls = re.findall(r'\burl = "([^"\n]+)"', text)
     if len(urls) != 1:
         raise RuntimeError("expected one upstream release URL")
-    url = urls[0].replace("${version}", version)
+    url = (
+        urls[0].replace("${finalAttrs.version}", version).replace("${version}", version)
+    )
     releases = list(RELEASE.finditer(text))
     if releases:
         if len(releases) != 2:
@@ -188,17 +190,16 @@ def validate() -> None:
                 "frontendNpmDepsHash",
             ]:
                 replace_one(text, rf'({key} = ")([^"\n]+)(")', "validation-only")
-            if (
-                len(
-                    re.findall(
-                        r'platform = "(?:debian|linux-arm64)-openssl-3\.0\.x"', text
+            for platform in ["debian-openssl-3.0.x", "linux-arm64-openssl-3.0.x"]:
+                for key in ("query", "schema"):
+                    prefix = rf'platform = "{re.escape(platform)}";\s*'
+                    if key == "schema":
+                        prefix += r'query = "[^"]+";\s*'
+                    replace_one(
+                        text, rf'({prefix}{key} = ")([^"\n]+)(")', "validation-only"
                     )
-                )
-                != 2
-            ):
-                raise RuntimeError("Pingvin must pin both engine architectures")
         else:
-            replace_one(text, VERSION.pattern, "validation-only")
+            replace_one(text, VERSION, "validation-only")
             releases = RELEASE.findall(text)
             if (
                 not releases
@@ -236,7 +237,7 @@ def update(component: str, version: str, dry_run: bool) -> None:
         raise ValueError(f"invalid version: {version!r}")
     path = path_for(component)
     text = path.read_text()
-    match = re.search(VERSION.pattern, text)
+    match = VERSION.search(text)
     if match is None:
         raise RuntimeError(f"missing version in {path.relative_to(ROOT)}")
     current = match[2]

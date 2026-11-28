@@ -17,11 +17,11 @@ let
   };
   release = releases.${stdenvNoCC.hostPlatform.system};
 in
-stdenvNoCC.mkDerivation rec {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "release-argus";
   version = "0.39.0";
   src = fetchurl {
-    url = "https://github.com/release-argus/Argus/releases/download/${version}/Argus-${version}.linux-${release.arch}";
+    url = "https://github.com/release-argus/Argus/releases/download/${finalAttrs.version}/Argus-${finalAttrs.version}.linux-${release.arch}";
     inherit (release) sha256;
   };
   dontUnpack = true;
@@ -33,4 +33,4 @@ stdenvNoCC.mkDerivation rec {
     mainProgram = "argus";
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
-}
+})

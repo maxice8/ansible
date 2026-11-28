@@ -17,11 +17,11 @@ let
   };
   release = releases.${stdenvNoCC.hostPlatform.system};
 in
-stdenvNoCC.mkDerivation rec {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "forgejo";
   version = "17.0.1";
   src = fetchurl {
-    url = "https://code.forgejo.org/forgejo/forgejo/releases/download/v${version}/forgejo-${version}-linux-${release.arch}";
+    url = "https://code.forgejo.org/forgejo/forgejo/releases/download/v${finalAttrs.version}/forgejo-${finalAttrs.version}-linux-${release.arch}";
     inherit (release) sha256;
   };
   dontUnpack = true;
@@ -33,4 +33,4 @@ stdenvNoCC.mkDerivation rec {
     mainProgram = "forgejo";
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
-}
+})

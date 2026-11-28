@@ -11,11 +11,11 @@
   zlib,
   openssl,
 }:
-stdenvNoCC.mkDerivation rec {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "archisteamfarm";
   version = "6.3.11.7";
   src = fetchurl {
-    url = "https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/${version}/ASF-generic.zip";
+    url = "https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/${finalAttrs.version}/ASF-generic.zip";
     sha256 = "cb3ddb9bd10560458a460664c9af6186e124e89801d118197a82eef5a9315ceb";
   };
   dontUnpack = true;
@@ -42,4 +42,4 @@ stdenvNoCC.mkDerivation rec {
     platforms = lib.platforms.linux;
     sourceProvenance = [ lib.sourceTypes.binaryBytecode ];
   };
-}
+})
