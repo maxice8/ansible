@@ -216,10 +216,9 @@ def health(probe_runner=True):
     with check("Managed services"):
         for attempt in range(SERVICE_WAIT_SECONDS + 1):
             try:
-                for unit in UNITS:
-                    subprocess.run(
-                        ["systemctl", "is-active", "--quiet", unit], check=True
-                    )
+                subprocess.run(
+                    ["systemctl", "is-active", "--quiet", *UNITS], check=True
+                )
             except subprocess.CalledProcessError:
                 if attempt == SERVICE_WAIT_SECONDS:
                     raise
@@ -247,25 +246,24 @@ def health(probe_runner=True):
     )
     for kind in [socket.SOCK_DGRAM, socket.SOCK_STREAM]:
         label = "Unbound UDP" if kind == socket.SOCK_DGRAM else "Unbound TCP"
-        print("CHECK\t" + label, flush=True)
-        with socket.socket(socket.AF_INET, kind) as connection:
-            connection.settimeout(10)
-            connection.connect(("127.0.0.1", 53))
-            if kind == socket.SOCK_STREAM:
-                connection.sendall(struct.pack("!H", len(query)) + query)
-                response = receive(
-                    connection, struct.unpack("!H", receive(connection, 2))[0]
-                )
-            else:
-                connection.send(query)
-                response = connection.recv(4096)
-        ident, flags, _questions, answers, _authority, _additional = struct.unpack(
-            "!6H", response[:12]
-        )
-        assert ident == 0x5281 and flags & 15 == 0 and answers > 0, (
-            "Unbound resolution failed"
-        )
-        print("PASS\t" + label, flush=True)
+        with check(label):
+            with socket.socket(socket.AF_INET, kind) as connection:
+                connection.settimeout(10)
+                connection.connect(("127.0.0.1", 53))
+                if kind == socket.SOCK_STREAM:
+                    connection.sendall(struct.pack("!H", len(query)) + query)
+                    response = receive(
+                        connection, struct.unpack("!H", receive(connection, 2))[0]
+                    )
+                else:
+                    connection.send(query)
+                    response = connection.recv(4096)
+            ident, flags, _questions, answers, _authority, _additional = struct.unpack(
+                "!6H", response[:12]
+            )
+            assert ident == 0x5281 and flags & 15 == 0 and answers > 0, (
+                "Unbound resolution failed"
+            )
     application_dns()
     if probe_runner:
         runner_dns()
@@ -303,11 +301,17 @@ def health(probe_runner=True):
         )
         assert status == "200", (port, status)
 
-    with ThreadPoolExecutor(max_workers=len(ENDPOINTS)) as pool:
+    pool = ThreadPoolExecutor(max_workers=len(ENDPOINTS))
+    failed = False
+    try:
         pending = {
             pool.submit(check_endpoint, endpoint): endpoint[0] for endpoint in ENDPOINTS
         }
         for future in as_completed(pending):
-            print("CHECK\t" + pending[future], flush=True)
-            future.result()
-            print("PASS\t" + pending[future], flush=True)
+            with check(pending[future]):
+                future.result()
+    except BaseException:
+        failed = True
+        raise
+    finally:
+        pool.shutdown(wait=not failed, cancel_futures=True)

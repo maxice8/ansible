@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
@@ -236,22 +237,57 @@ def check_health(
     opener = build_opener(ProxyHandler({}), NoRedirect())
     # Cloudflare rejects the default Python user-agent on Pocket ID (error 1010).
     opener.addheaders = [("User-Agent", "mashu-healthcheck/1.0")]
-    report.group("Public HTTPS")
-    for label, url in [
-        ("git.maxice8.com · health", "https://git.maxice8.com/api/healthz"),
-        (
-            "id.maxice8.com · OpenID configuration",
-            "https://id.maxice8.com/.well-known/openid-configuration",
-        ),
-        ("share.mashu.maxice8.com · frontend", "https://share.mashu.maxice8.com/"),
-        ("share.mashu.maxice8.com · API", "https://share.mashu.maxice8.com/api/health"),
-    ]:
-        with report.step(label, child=True), opener.open(url, timeout=10) as response:
+
+    def check_public(url):
+        with opener.open(url, timeout=10) as response:
             assert response.status == 200, (url, response.status)
             if url.endswith("/api/health"):
                 assert response.read(4096).strip() == b"OK", (
                     "Share API health did not reach the backend"
                 )
+
+    def run_parallel(tasks):
+        pool = ThreadPoolExecutor(max_workers=len(tasks))
+        failed = False
+        try:
+            pending = {
+                pool.submit(probe, *probe_args): label
+                for label, probe, probe_args in tasks
+            }
+            for future in as_completed(pending):
+                with report.step(pending[future], child=True):
+                    future.result()
+        except BaseException:
+            failed = True
+            raise
+        finally:
+            pool.shutdown(wait=not failed, cancel_futures=True)
+
+    report.group("Public HTTPS")
+    run_parallel(
+        [
+            (
+                "git.maxice8.com · health",
+                check_public,
+                ("https://git.maxice8.com/api/healthz",),
+            ),
+            (
+                "id.maxice8.com · OpenID configuration",
+                check_public,
+                ("https://id.maxice8.com/.well-known/openid-configuration",),
+            ),
+            (
+                "share.mashu.maxice8.com · frontend",
+                check_public,
+                ("https://share.mashu.maxice8.com/",),
+            ),
+            (
+                "share.mashu.maxice8.com · API",
+                check_public,
+                ("https://share.mashu.maxice8.com/api/health",),
+            ),
+        ]
+    )
     report.group("Authentication")
     with report.step("Pomerium · login redirect", child=True):
         check_redirect(
@@ -264,19 +300,26 @@ def check_health(
             "https://pomerium.maxice8.com/.pomerium/",
             ("https", "id.maxice8.com", "/authorize"),
         )
-    for label, host in [
-        ("Argus", "argus"),
-        ("ArchiSteamFarm", "asf"),
-        ("Backrest", "backrest"),
-        ("Netdata", "netdata"),
-        ("Syncthing", "syncthing"),
-    ]:
-        with report.step(label + " · login required", child=True):
-            check_redirect(
-                opener,
-                f"https://{host}.mashu.maxice8.com/",
-                ("https", "pomerium.maxice8.com", "/.pomerium/sign_in"),
+    run_parallel(
+        [
+            (
+                label + " · login required",
+                check_redirect,
+                (
+                    opener,
+                    f"https://{host}.mashu.maxice8.com/",
+                    ("https", "pomerium.maxice8.com", "/.pomerium/sign_in"),
+                ),
             )
+            for label, host in [
+                ("Argus", "argus"),
+                ("ArchiSteamFarm", "asf"),
+                ("Backrest", "backrest"),
+                ("Netdata", "netdata"),
+                ("Syncthing", "syncthing"),
+            ]
+        ]
+    )
     if probe_git:
         report.group("Git SSH")
         with report.step("Port 23 · repository refs accessible", child=True):

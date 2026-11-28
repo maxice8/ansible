@@ -13,7 +13,7 @@ from scripts import deploy_health as remote
 class HealthTests(unittest.TestCase):
     def test_inactive_runner_fails_even_when_other_units_are_active(self):
         def check_unit(command, **kwargs):
-            if command[-1] == "forgejo-runner":
+            if "forgejo-runner" in command:
                 raise subprocess.CalledProcessError(3, command)
 
         with (
@@ -23,7 +23,7 @@ class HealthTests(unittest.TestCase):
             self.assertRaises(subprocess.CalledProcessError),
         ):
             remote.health()
-        self.assertEqual(run.call_count, (remote.SERVICE_WAIT_SECONDS + 1) * 17)
+        self.assertEqual(run.call_count, remote.SERVICE_WAIT_SECONDS + 1)
         self.assertEqual(sleep.call_count, remote.SERVICE_WAIT_SECONDS)
         output.assert_not_called()
 
@@ -55,7 +55,7 @@ class HealthTests(unittest.TestCase):
 
         def check_unit(command, **kwargs):
             nonlocal runner_attempts
-            if command[-1] == "forgejo-runner":
+            if "forgejo-runner" in command:
                 runner_attempts += 1
                 if runner_attempts <= runner_restart_seconds:
                     raise subprocess.CalledProcessError(3, command)
