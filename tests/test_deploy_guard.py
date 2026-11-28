@@ -237,6 +237,22 @@ class GuardTests(unittest.TestCase):
             self.assertTrue(state.exists())
             self.assertTrue(root.is_symlink())
 
+    def test_arm_rejects_dangling_gc_root_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            state = base / "state"
+            root = base / "gcroot"
+            root.symlink_to(base / "missing")
+            with (
+                patch.object(guard, "STATE", state),
+                patch.object(guard, "ROOT", root),
+                patch("builtins.open", unittest.mock.mock_open()),
+                patch.object(guard.fcntl, "flock"),
+                self.assertRaisesRegex(RuntimeError, "previous deployment"),
+            ):
+                guard.main("arm", "/candidate")
+            self.assertFalse(state.exists())
+
     def test_rollback_restores_access_before_activating_previous_profile(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
@@ -265,6 +281,9 @@ class GuardTests(unittest.TestCase):
                     target = etc / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text("candidate configuration")
+                    target.with_name(target.name + ".rollback").symlink_to(
+                        base / "stale"
+                    )
                 files[name] = {
                     "enable": True,
                     "source": str(base / "sources"),

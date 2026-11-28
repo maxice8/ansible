@@ -88,14 +88,17 @@ def preflight(profile):
 subprocess.run(['mount','--bind',sys.argv[1],'/etc/ssh'],check=True)
 subprocess.run(['/usr/sbin/sshd','-t'],check=True)
 r=subprocess.run(['/usr/sbin/sshd','-T','-C','user=ubuntu,host=localhost,addr=127.0.0.1'],check=True,text=True,capture_output=True)
-v=dict(line.split(' ',1) for line in r.stdout.splitlines())
+lines=[line.split(' ',1) for line in r.stdout.splitlines()]
+v=dict(lines)
+ports={token for k,val in lines if k=='port' for token in val.split()}
+allow_users=[val for k,val in lines if k=='allowusers']
 assert v['pubkeyauthentication']=='yes', 'Public-key login disabled'
 assert v['authenticationmethods'] in ('any','publickey'), 'Unsupported SSH authentication requirement'
-assert v.get('allowusers','ubuntu')=='ubuntu', 'Unexpected AllowUsers policy'
-assert not v.get('denyusers') and not v.get('denygroups') and not v.get('allowgroups'), 'Review SSH user/group restrictions'
-assert '22' in v['port'].split(), 'SSH port 22 disabled'
+assert allow_users in ([], ['ubuntu']), 'Unexpected AllowUsers policy'
+assert not any(k in ('denyusers','denygroups','allowgroups') and val for k,val in lines), 'Review SSH user/group restrictions'
+assert '22' in ports, 'SSH port 22 disabled'
 assert v['addressfamily']=='any', 'Both SSH address families are required'
-listeners=[line.split(' ',1)[1] for line in r.stdout.splitlines() if line.startswith('listenaddress ')]
+listeners=[val for k,val in lines if k=='listenaddress']
 assert '0.0.0.0:22' in listeners and '[::]:22' in listeners, 'Public SSH listeners are required'
 """
         run(
@@ -118,7 +121,7 @@ def main(action, profile=None):
     with open("/run/mashu-deploy.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if action == "arm":
-            if STATE.exists() or ROOT.exists():
+            if STATE.exists() or ROOT.exists() or ROOT.is_symlink():
                 raise RuntimeError("A previous deployment guard needs review")
             preflight(profile)
             print("GROUP\tRollback", flush=True)
@@ -243,6 +246,7 @@ def main(action, profile=None):
             for name in ["ssh/sshd_config.d/10-homelab.conf", "nftables.conf"]:
                 target = ETC / name
                 temporary = target.with_name(target.name + ".rollback")
+                temporary.unlink(missing_ok=True)
                 temporary.symlink_to(source(files, name))
                 temporary.replace(target)
             run(firewall_binary(files), "-f", "/etc/nftables.conf")
