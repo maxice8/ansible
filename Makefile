@@ -104,6 +104,20 @@ diff:
 	ssh -o BatchMode=yes -o ConnectTimeout=10 -M -N -f -S "$$work/ssh" "$$host"
 	deployed=$$(ssh -S "$$work/ssh" -o ProxyCommand=false "$$host" readlink -e /nix/var/nix/gcroots/system-manager-current)
 	case "$$deployed" in /nix/store/*) ;; *) echo "Invalid deployed profile: $$deployed" >&2; exit 1 ;; esac
-	sudo -n env "NIX_SSHOPTS=-F /dev/null -S $$work/ssh -o BatchMode=yes -o ProxyCommand=false" \
-	nix copy --from "ssh://$$host" --substitute-on-destination --no-check-sigs "$$deployed"
+	copy_host="$$host"
+	extra_ssh_opts=""
+	case "$$host" in
+		*:*)
+			case "$$host" in
+				*@*) user="$${host%@*}@"; addr="$${host##*@}" ;;
+				*) user=""; addr="$$host" ;;
+			esac
+			addr="$${addr#\[}"
+			addr="$${addr%\]}"
+			copy_host="$${user}[$${addr}]"
+			extra_ssh_opts=" -o HostName=$$addr"
+			;;
+	esac
+	sudo -n env "NIX_SSHOPTS=-F /dev/null -S $$work/ssh -o BatchMode=yes -o ProxyCommand=false$$extra_ssh_opts" \
+	nix copy --from "ssh://$$copy_host" --substitute-on-destination --no-check-sigs "$$deployed"
 	nvd diff "$$deployed" ./result
