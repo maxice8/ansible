@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from scripts.checklist import Checklist
-from tests.test_vps import (
+from scripts.vps_checks import (
     RECOVERY_HOST,
     SSH_OPTIONS,
     TAILSCALE_HOST,

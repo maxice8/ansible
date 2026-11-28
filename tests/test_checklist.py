@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.checklist import Checklist
-from tests.test_vps import ssh
+from scripts.vps_checks import ssh
 
 
 class ChecklistTests(unittest.TestCase):
@@ -65,7 +65,7 @@ class StreamingTests(unittest.TestCase):
         def local_python(command, **kwargs):
             return popen([sys.executable, "-"], **kwargs)
 
-        with patch("tests.test_vps.subprocess.Popen", side_effect=local_python):
+        with patch("scripts.vps_checks.subprocess.Popen", side_effect=local_python):
             return ssh("unused", [], script, on_line=callback, timeout=timeout)
 
     def test_streams_before_exit_and_keeps_stderr_on_failure(self):

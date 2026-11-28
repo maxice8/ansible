@@ -9,8 +9,8 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from scripts import deploy_health as remote
+from scripts import vps_checks as checks
 from scripts.checklist import Checklist
-from tests import test_vps as checks
 
 
 class Response(io.BytesIO):
