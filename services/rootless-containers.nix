@@ -12,6 +12,7 @@ let
   uid = builtins.head user.subUidRanges;
   gid = builtins.head user.subGidRanges;
   mappings = pkgs.writeShellScript "rootless-id-mappings" ''
+    set -euo pipefail
     if ! /usr/bin/grep -qxF 'runner-engine:${toString uid.startUid}:${toString uid.count}' /etc/subuid; then
       /usr/sbin/usermod --add-subuids ${toString uid.startUid}-${
         toString (uid.startUid + uid.count - 1)

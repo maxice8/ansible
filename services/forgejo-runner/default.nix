@@ -89,19 +89,11 @@ in
       "rootless-containers.service"
       "runner-engine-network.service"
     ];
-    path = [
-      pkgs.podman
-      pkgs.slirp4netns
-      pkgs.passt
-      pkgs.crun
-      pkgs.coreutils
-      pkgs.util-linux
-    ];
     environment = {
       HOME = "/var/cache/runner-engine";
       XDG_RUNTIME_DIR = "/run/runner-engine";
       PATH = lib.mkForce "/usr/bin:/bin:${
-        pkgs.lib.makeBinPath [
+        lib.makeBinPath [
           pkgs.podman
           pkgs.slirp4netns
           pkgs.passt
