@@ -74,7 +74,7 @@ in
     ping.entryPoint = "health";
     providers.file = {
       filename = "/etc/traefik/routes.yaml";
-      watch = true;
+      watch = false;
     };
     certificatesResolvers.letsencrypt.acme = {
       email = "thinkabit.ukim@gmail.com";
