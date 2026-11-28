@@ -3,18 +3,6 @@
 { config, pkgs, ... }:
 let
   files = {
-    # Limit Ubuntu's automatic ordinary-account IDs to avoid the reserved service range.
-    "adduser.conf" = ''
-      # Keep automatic ordinary accounts outside the service UID/GID range 5000-5999.
-      FIRST_UID=1000
-      LAST_UID=4999
-      FIRST_GID=1000
-      LAST_GID=4999
-      FIRST_SYSTEM_UID=100
-      LAST_SYSTEM_UID=999
-      FIRST_SYSTEM_GID=100
-      LAST_SYSTEM_GID=999
-    '';
     # Harden OpenSSH: allow only ubuntu with public keys and restrict forwarding.
     "ssh/sshd_config.d/10-homelab.conf" = ''
       AuthenticationMethods publickey
@@ -76,8 +64,19 @@ let
 in
 {
   environment.etc = builtins.mapAttrs (_: text: { inherit text; }) files // {
+    # Limit Ubuntu's automatic ordinary-account IDs to avoid the reserved service range.
     "adduser.conf" = {
-      text = files."adduser.conf";
+      text = ''
+        # Keep automatic ordinary accounts outside the service UID/GID range 5000-5999.
+        FIRST_UID=1000
+        LAST_UID=4999
+        FIRST_GID=1000
+        LAST_GID=4999
+        FIRST_SYSTEM_UID=100
+        LAST_SYSTEM_UID=999
+        FIRST_SYSTEM_GID=100
+        LAST_SYSTEM_GID=999
+      '';
       # This package-provided file exists on a fresh Ubuntu installation.
       replaceExisting = true;
     };
@@ -118,9 +117,11 @@ in
     script = ''
       # Use Ubuntu tools for the compliance probes.
       export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      if [ -d /var/lib/usg ]; then
+        /usr/bin/find /var/lib/usg -maxdepth 1 -type f \
+          \( -name '*.html' -o -name '*.xml' \) -mtime +90 -delete
+      fi
       /usr/sbin/usg audit cis_level1_server
-      /usr/bin/find /var/lib/usg -maxdepth 1 -type f \
-        \( -name '*.html' -o -name '*.xml' \) -mtime +90 -delete
     '';
     serviceConfig = {
       Type = "oneshot";
@@ -169,9 +170,11 @@ in
       "fstrim.timer"
     ];
     after = [ "ssh.service" ];
-    restartTriggers = map (name: config.environment.etc.${name}.source) (
-      builtins.attrNames files ++ [ "login.defs" ]
-    );
+    restartTriggers = map (name: config.environment.etc.${name}.source) [
+      "ssh/sshd_config.d/10-homelab.conf"
+      "systemd/journald.conf.d/10-retention.conf"
+      "sysctl.d/90-homelab.conf"
+    ];
     # These fixed host operations intentionally run outside application sandboxes.
     script = ''
       /usr/sbin/sshd -t
