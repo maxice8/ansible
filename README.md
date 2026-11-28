@@ -327,7 +327,7 @@ Verify each consumer after credential rotation.
 
 Backrest has one backup source: **`/var/lib/data`**. Keep the existing repository,
 schedule, retention and encryption credentials. The controlled capture unit
-briefly stops Forgejo, Pocket ID, Pingvin, Pomerium and Syncthing to capture
+briefly stops Argus, Forgejo, Pocket ID, Pingvin, Pomerium and Syncthing to capture
 consistent database copies, then starts them again even if capture fails.
 Caches and CI workspaces are excluded
 by placing them outside this root. Normal deployments do not trigger a backup.
@@ -339,6 +339,7 @@ the database with its captured copy:
 
 | Captured path under `/var/lib/data` | Application path under `/var/lib/data` |
 | --- | --- |
+| `backup-capture/argus.sqlite` | `argus/argus.db` |
 | `backup-capture/forgejo.sqlite` | `forgejo/data/gitea.db` |
 | `backup-capture/pocket-id.sqlite` | `pocket-id/pocket-id.db` |
 | `backup-capture/pingvin-share.sqlite` | `pingvin-share/data/pingvin-share.db` |

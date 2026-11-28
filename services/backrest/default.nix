@@ -128,10 +128,10 @@ in
       Type = "oneshot";
       StateDirectory = "data/backup-capture";
       StateDirectoryMode = "0700";
-      ExecStartPre = "+${pkgs.systemd}/bin/systemctl stop forgejo.service pocket-id.service pingvin-share.service pomerium.service syncthing.service";
+      ExecStartPre = "+${pkgs.systemd}/bin/systemctl stop argus.service forgejo.service pocket-id.service pingvin-share.service pomerium.service syncthing.service";
       ExecStart = "${pkgs.python3}/bin/python3 ${./backup-capture.py}";
       # Stopping the backend also stops its dependent frontend. Start both again.
-      ExecStopPost = "+${pkgs.systemd}/bin/systemctl start forgejo.service pocket-id.service pingvin-share.service pingvin-share-frontend.service pomerium.service syncthing.service";
+      ExecStopPost = "+${pkgs.systemd}/bin/systemctl start argus.service forgejo.service pocket-id.service pingvin-share.service pingvin-share-frontend.service pomerium.service syncthing.service";
       TimeoutStartSec = "5min";
     };
   };
