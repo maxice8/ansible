@@ -111,6 +111,8 @@ let
     postBuild = ''
       node_modules/.bin/tsc prisma/seed/config.seed.ts --outDir dist/prisma/seed --rootDir prisma/seed
       npm prune --omit=dev --ignore-scripts
+      # npm prune restores optional @img/sharp-* prebuilds from cache.
+      rm -rf node_modules/@img/sharp-*
     '';
     installPhase = ''
       runHook preInstall
