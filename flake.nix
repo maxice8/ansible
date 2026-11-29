@@ -4,7 +4,7 @@
   description = "Mashu's Ubuntu systemd services, built and deployed with Nix";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     system-manager = {
       url = "github:numtide/system-manager";
       # Use the same package set for services and deployment tools.
