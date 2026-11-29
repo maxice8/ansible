@@ -42,7 +42,8 @@ class HealthTests(unittest.TestCase):
             self.check_endpoints(failure=subprocess.TimeoutExpired)
 
     def check_endpoints(self, failure=None, runner_restart_seconds=0):
-        barrier = threading.Barrier(11)
+        endpoint_count = len(remote.ENDPOINTS)
+        barrier = threading.Barrier(endpoint_count)
         response = struct.pack("!6H", 0x5281, 0x8180, 1, 1, 0, 0)
         connection = MagicMock()
         connection.__enter__.return_value = connection
@@ -79,7 +80,7 @@ class HealthTests(unittest.TestCase):
             patch("subprocess.check_output", side_effect=output),
             patch("socket.getaddrinfo"),
             patch("socket.socket", return_value=connection),
-            patch("time.monotonic", side_effect=[100] + [110] * 11),
+            patch("time.monotonic", side_effect=[100] + [110] * endpoint_count),
             patch("builtins.print") as progress,
             patch.object(remote, "application_dns"),
             patch.object(remote, "runner_dns"),
@@ -93,7 +94,9 @@ class HealthTests(unittest.TestCase):
         self.assertIn("PASS\tUnbound UDP", events)
         self.assertIn("PASS\tUnbound TCP", events)
         applications = events[events.index("GROUP\tApplications") + 1 :]
-        self.assertEqual(sum(event.startswith("PASS\t") for event in applications), 11)
+        self.assertEqual(
+            sum(event.startswith("PASS\t") for event in applications), endpoint_count
+        )
         self.assertIn("PASS\tForgejo", applications)
         self.assertIn("PASS\tPingvin Share frontend", applications)
 

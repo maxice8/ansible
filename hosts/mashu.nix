@@ -16,7 +16,8 @@
     ../services/forgejo
     ../services/argus
     ../services/pingvin-share
-    ../services/archisteamfarm
+    # Disabled for now; uncomment to re-enable ArchiSteamFarm.
+    # ../services/archisteamfarm
     ../services/netdata
     ../services/forgejo-runner
     ../services/backrest
