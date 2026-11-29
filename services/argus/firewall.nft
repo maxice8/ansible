@@ -3,7 +3,9 @@ destroy table inet argus_egress
 table inet argus_egress {
   chain output {
     type filter hook output priority filter; policy accept;
-    meta skuid != 5007 return
+    meta skuid 5007 jump egress
+  }
+  chain egress {
     ct state established,related accept
     ip daddr 127.0.0.1 meta l4proto { tcp, udp } th dport 53 accept
     ip daddr 127.0.0.1 tcp dport 3000 accept

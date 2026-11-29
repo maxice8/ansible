@@ -3,11 +3,17 @@ destroy table inet pingvin_share_egress
 table inet pingvin_share_egress {
   chain output {
     type filter hook output priority filter; policy accept;
-    meta skuid != { 5006, 5014 } return
-    ct state established,related accept
+    meta skuid 5014 jump frontend
+    meta skuid 5006 jump backend
+  }
+  chain frontend {
     # The frontend may only reach the backend and reply to incoming requests.
-    meta skuid 5014 ip daddr 127.0.0.1 tcp dport 3002 accept
-    meta skuid 5014 reject
+    ct state established,related accept
+    ip daddr 127.0.0.1 tcp dport 3002 accept
+    reject
+  }
+  chain backend {
+    ct state established,related accept
     ip daddr 127.0.0.1 meta l4proto { tcp, udp } th dport 53 accept
     fib daddr type local reject
     ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } reject

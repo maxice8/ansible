@@ -4,7 +4,9 @@ destroy table inet pomerium_egress
 table inet pomerium_egress {
   chain output {
     type filter hook output priority filter; policy accept;
-    meta skuid != 5003 return
+    meta skuid 5003 jump egress
+  }
+  chain egress {
     ct state established,related accept
     ip daddr 127.0.0.1 tcp dport { 1242, 5443, 8080, 8081, 8384, 9898, 19999, 28080 } accept
     # Upstream allocates seven internal ports with bind(0); refuse other port ranges.

@@ -3,7 +3,9 @@ destroy table inet forgejo_runner_egress
 table inet forgejo_runner_egress {
   chain output {
     type filter hook output priority filter; policy accept;
-    meta skuid != 5012 return
+    meta skuid 5012 jump egress
+  }
+  chain egress {
     ct state established,related accept
     ip daddr 127.0.0.1 meta l4proto { tcp, udp } th dport 53 accept
     fib daddr type local reject
