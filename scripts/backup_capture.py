@@ -52,7 +52,6 @@ def main() -> None:
         temporary.replace(DEST / f"{name}.sqlite")
 
     dir_sources = {
-        "pomerium": VOLUMES / "systemd-pomerium-data/_data/databroker",
         "syncthing": VOLUMES / "systemd-syncthing-data/_data/config",
     }
     for name, source in dir_sources.items():
