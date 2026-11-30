@@ -1,6 +1,6 @@
-"""Manage Ubuntu host policies: SSH, journald, coredump, APT, sysctl, netplan, USG."""
+"""Manage Ubuntu host policies: SSH, journald, APT, sysctl, netplan, and USG."""
 
-from pyinfra.operations import apt, files, server, systemd
+from pyinfra.operations import apt, server, systemd
 
 from helpers import deploy_unit, write_etc_file
 
@@ -68,19 +68,6 @@ if journald_changed:
     )
 
 write_etc_file(
-    "/etc/systemd/coredump.conf.d/10-retention.conf",
-    """[Coredump]
-Storage=external
-Compress=yes
-ProcessSizeMax=1G
-ExternalSizeMax=1G
-MaxUse=1G
-KeepFree=5G
-""",
-    name="Configure coredump retention",
-)
-
-write_etc_file(
     "/etc/apt/apt.conf.d/52homelab-periodic",
     """APT::Periodic::Enable "1";
 APT::Periodic::Update-Package-Lists "1";
@@ -117,21 +104,6 @@ if sysctl_changed:
     )
 
 write_etc_file(
-    "/etc/adduser.conf",
-    """# Keep automatic ordinary accounts outside the service UID/GID range 5000-5999.
-FIRST_UID=1000
-LAST_UID=4999
-FIRST_GID=1000
-LAST_GID=4999
-FIRST_SYSTEM_UID=100
-LAST_SYSTEM_UID=999
-FIRST_SYSTEM_GID=100
-LAST_SYSTEM_GID=999
-""",
-    name="Reserve service UID/GID range in adduser.conf",
-)
-
-write_etc_file(
     "/etc/netplan/60-public-ipv6.yaml",
     """network:
   version: 2
@@ -143,30 +115,6 @@ write_etc_file(
     name="Configure public IPv6 netplan drop-in",
     mode="0600",
 )
-
-# Keep unused desktop daemons and alternate firewall loaders masked.
-for masked_unit in (
-    "ModemManager.service",
-    "udisks2.service",
-    "fwupd.service",
-    "fwupd-refresh.service",
-    "fwupd-refresh.timer",
-    "netfilter-persistent.service",
-    "nftables.service",
-):
-    files.link(
-        name=f"Mask {masked_unit}",
-        path=f"/etc/systemd/system/{masked_unit}",
-        target="/dev/null",
-    )
-
-for timer in ("apt-daily.timer", "apt-daily-upgrade.timer", "fstrim.timer"):
-    systemd.service(
-        name=f"Enable {timer}",
-        service=timer,
-        running=True,
-        enabled=True,
-    )
 
 usg_service_changed = deploy_unit(
     "usg-audit.service",
