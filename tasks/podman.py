@@ -1,6 +1,6 @@
 """Install Podman, configure Quadlet networks, and enable the daily prune timer."""
 
-from pyinfra.operations import apt, files, systemd
+from pyinfra.operations import apt, files, server, systemd
 
 from helpers import deploy_quadlet, deploy_unit
 
@@ -8,6 +8,22 @@ apt.packages(
     name="Install Podman",
     packages=["podman"],
 )
+
+# Allocate subordinate IDs for Podman UserNS=auto.
+server.user(
+    name="Create containers user for Podman UserNS=auto",
+    user="containers",
+    system=True,
+    shell="/usr/sbin/nologin",
+    create_home=False,
+)
+
+for db in ("/etc/subuid", "/etc/subgid"):
+    files.line(
+        name=f"Reserve containers range in {db}",
+        path=db,
+        line="containers:1000000:1048576",
+    )
 
 files.directory(
     name="Create Podman Quadlet directory",

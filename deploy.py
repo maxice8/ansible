@@ -7,7 +7,6 @@ from pyinfra.operations import server
 
 AVAILABLE_TASKS = (
     "host_policy",
-    "users",
     "podman",
     "firewall",
     "tailscale",

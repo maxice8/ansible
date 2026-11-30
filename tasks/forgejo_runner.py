@@ -6,12 +6,29 @@ from pyinfra import host
 from pyinfra.facts.server import Command
 from pyinfra.operations import files, server, systemd
 
-from helpers import deploy_quadlet, sync_podman_secret, write_etc_file
+from helpers import apply_sysusers, deploy_quadlet, sync_podman_secret, write_etc_file
 
 engine_uid = host.data.service_ids["runner-engine"]
 runner_gid = host.data.service_ids["forgejo-runner"]
 domain = host.data.domain_name
 image = host.data.images["forgejo-runner"]
+
+apply_sysusers(
+    "homelab",
+    "\n".join(
+        [
+            f"g forgejo-runner {runner_gid}",
+            f'u runner-engine {engine_uid}:{runner_gid} "Forgejo runner engine" /var/cache/runner-engine /usr/sbin/nologin',
+        ]
+    ),
+)
+
+for db in ("/etc/subuid", "/etc/subgid"):
+    files.line(
+        name=f"Reserve runner-engine range in {db}",
+        path=db,
+        line="runner-engine:500000:65536",
+    )
 
 # Apply the CI CPU/memory resource budget directly to the runner-engine user slice.
 files.directory(

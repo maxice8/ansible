@@ -101,6 +101,14 @@ systemd.service(
     daemon_reload=changed,
 )
 
+files.directory(
+    name="Ensure /var/lib/data root directory",
+    path="/var/lib/data",
+    user="root",
+    group="root",
+    mode="0711",
+)
+
 files.put(
     name="Install host backup-capture script",
     src="scripts/backup_capture.py",
