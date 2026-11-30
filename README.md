@@ -7,7 +7,7 @@ decryption.
 ## Architecture
 
 - **Applications (Podman Quadlets)**: Traefik, Pomerium, Pocket ID, Forgejo,
-  Forgejo Runner, Syncthing, Pingvin Share X, Backrest, and Netdata run as
+  Forgejo Runner, Syncthing, Pingvin Share X, Backrest, Netdata, and Diun run as
   systemd-managed Podman Quadlets with persistent `.volume` units under
   `/var/lib/containers/storage/volumes/`.
 - **Network Isolation (`.network` Quadlets)**:
@@ -17,10 +17,8 @@ decryption.
     Backrest, Netdata.
   - `homelab-egress.network`: Outbound NAT bridge attached only to containers
     that require internet access (Pingvin Share has zero internet egress).
-- **Host Services**: Native Ubuntu `tailscaled` (preserving
-  `/var/lib/data/tailscale/tailscaled.state`), lingered rootless `podman.socket`
-  for `runner-engine` in `user-5009.slice`, `podcheck.timer` (daily notify-only
-  Podman image update checks via Discord), `nftables.service`,
+- **Host Services**: Native Ubuntu `tailscaled`, lingered rootless
+  `podman.socket` for `runner-engine` in `user-5009.slice`, `nftables.service`,
   `homelab-backup-capture.timer`, and `sops-secrets.service`.
 - **Host-Side SOPS Secrets**: `secrets/mashu.sops.yaml` is uploaded encrypted to
   `/etc/sops/mashu.sops.yaml` and decrypted on Mashu using

@@ -1,0 +1,73 @@
+"""Deploy Diun as a Podman Quadlet for daily Discord image update notifications."""
+
+from pyinfra import host
+from pyinfra.operations import systemd
+
+from helpers import deploy_quadlet
+
+image = host.data.images["diun"]
+
+systemd.service(
+    name="Enable Podman API socket for Diun",
+    service="podman.socket",
+    running=True,
+    enabled=True,
+)
+
+vol_changed = deploy_quadlet(
+    "diun-data.volume",
+    """[Unit]
+Description=Persistent Diun image manifest database
+
+[Volume]
+""",
+)
+
+container_changed = deploy_quadlet(
+    "diun.container",
+    f"""[Unit]
+Description=Diun Container Image Update Notifier
+After=network-online.target sops-secrets.service podman.socket
+Wants=network-online.target
+Requires=sops-secrets.service podman.socket
+
+[Container]
+Image={image}
+ContainerName=diun
+Network=homelab-egress.network
+
+Timezone=America/Sao_Paulo
+Volume=diun-data.volume:/data
+Volume=/run/podman/podman.sock:/var/run/docker.sock:ro
+
+Secret=diun_discord_webhook_url,type=env,target=DIUN_NOTIF_DISCORD_WEBHOOKURL
+Environment=DIUN_WATCH_SCHEDULE=0 6 * * *
+Environment=DIUN_PROVIDERS_DOCKER=true
+Environment=DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
+Environment=DIUN_DEFAULTS_WATCHREPO=false
+
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=32m
+
+[Service]
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+TasksMax=64
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
+""",
+)
+
+changed = vol_changed or container_changed
+systemd.service(
+    name="Ensure diun.service is running",
+    service="diun.service",
+    running=True,
+    restarted=changed,
+    daemon_reload=changed,
+)

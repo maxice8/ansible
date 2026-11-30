@@ -35,6 +35,7 @@ class ImageComponent:
 
 IMAGE_COMPONENTS: dict[str, ImageComponent] = {
     "backrest": ImageComponent("ghcr.io/garethgeorge/backrest", prefix="v"),
+    "diun": ImageComponent("docker.io/crazymax/diun"),
     "forgejo": ImageComponent("codeberg.org/forgejo/forgejo", suffix="-rootless"),
     "forgejo-runner": ImageComponent("code.forgejo.org/forgejo/runner"),
     "netdata": ImageComponent(
@@ -64,18 +65,6 @@ RELEASE_COMPONENTS: dict[str, ReleaseComponent] = {
         url_template="https://github.com/getsops/sops/releases/download/v{ver}/sops-v{ver}.linux.arm64",
         checksum_url_template="https://github.com/getsops/sops/releases/download/v{ver}/sops-v{ver}.checksums.txt",
         checksum_filename_template="sops-v{ver}.linux.arm64",
-    ),
-    "podcheck": ReleaseComponent(
-        block_name="PODCHECK",
-        url_template="https://github.com/sudo-kraken/podcheck/releases/download/v{ver}/podcheck-v{ver}.tar.gz",
-        checksum_url_template="https://github.com/sudo-kraken/podcheck/releases/download/v{ver}/checksums.txt",
-        checksum_filename_template="podcheck-v{ver}.tar.gz",
-    ),
-    "regctl": ReleaseComponent(
-        block_name="REGCTL",
-        url_template="https://github.com/regclient/regclient/releases/download/v{ver}/regctl-linux-arm64",
-        checksum_url_template="https://api.github.com/repos/regclient/regclient/releases/tags/v{ver}",
-        checksum_filename_template="regctl-linux-arm64",
     ),
 }
 
