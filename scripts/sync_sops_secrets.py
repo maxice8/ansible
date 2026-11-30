@@ -15,6 +15,14 @@ AGE_KEY = Path("/etc/sops/age/key.txt")
 SECRETS_DIR = Path("/run/homelab-secrets")
 HASH_LABEL = "io.maxice8.content-sha256"
 
+# Multiline file secrets whose exact trailing newlines should be preserved.
+MULTILINE_SECRET_KEYS = {
+    "forgejo_app_ini",
+    "backrest_config_json",
+    "backrest_ssh_key",
+    "backrest_known_hosts",
+}
+
 # Keys synced into Podman secrets for Quadlet containers.
 PODMAN_SECRET_KEYS = (
     "cloudflare_dns_api_token",
@@ -86,6 +94,8 @@ def sync_podman_secrets(secrets: dict[str, object]) -> list[str]:
         value = secrets.get(key)
         if not isinstance(value, str) or not value:
             continue
+        if key not in MULTILINE_SECRET_KEYS:
+            value = value.rstrip("\r\n")
         digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
         inspect = subprocess.run(
             [

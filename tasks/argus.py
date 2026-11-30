@@ -1,7 +1,5 @@
 """Deploy Release Argus as a Podman Quadlet monitoring pinned container versions."""
 
-import json
-
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
@@ -25,101 +23,98 @@ files.directory(
     mode="0755",
 )
 
-argus_config = {
-    "settings": {
-        "data": {
-            "database_file": "/var/lib/data/argus/argus.db",
-            "readonly": True,
-        },
-        "web": {
-            "listen_host": "0.0.0.0",
-            "listen_port": 8081,
-            "disabled_routes": [
-                "order_edit",
-                "service_create",
-                "service_update",
-                "service_delete",
-            ],
-        },
-    },
-    "defaults": {
-        "service": {
-            "options": {
-                "interval": "1h",
-                "semantic_versioning": True,
-            },
-            "dashboard": {"auto_approve": False},
-        },
-    },
-    "notify": {
-        "discord": {
-            "type": "discord",
-            "url_fields": {
-                "Token": "${ARGUS_DISCORD_TOKEN}",
-                "WebhookID": "${ARGUS_DISCORD_WEBHOOK_ID}",
-            },
-        },
-    },
-    "service": {
-        "argus": {
-            "comment": "Pinned Podman Quadlet image in inventory.py",
-            "notify": {"discord": {}},
-            "latest_version": {
-                "type": "github",
-                "url": "release-argus/Argus",
-                "url_commands": [{"type": "regex", "regex": "^v?([0-9.]+)$"}],
-            },
-            "deployed_version": {"type": "manual", "version": image_version("argus")},
-        },
-        "forgejo": {
-            "comment": "Running Forgejo HTTP version",
-            "notify": {"discord": {}},
-            "latest_version": {
-                "type": "url",
-                "url": "https://code.forgejo.org/api/v1/repos/forgejo/forgejo/releases/latest",
-                "url_commands": [
-                    {"type": "regex", "regex": '"tag_name":"v?([0-9.]+)"'}
-                ],
-            },
-            "deployed_version": {
-                "type": "url",
-                "url": "http://forgejo:3000/api/v1/version",
-                "json": "version",
-                "regex": "^([0-9.]+)",
-            },
-        },
-        "pingvin-share": {
-            "comment": "Pinned Podman Quadlet image in inventory.py",
-            "notify": {"discord": {}},
-            "latest_version": {
-                "type": "github",
-                "url": "smp46/pingvin-share-x",
-                "url_commands": [{"type": "regex", "regex": "^v?([0-9.]+)$"}],
-            },
-            "deployed_version": {
-                "type": "manual",
-                "version": image_version("pingvin-share"),
-            },
-        },
-        "backrest": {
-            "comment": "Pinned Podman Quadlet image in inventory.py",
-            "notify": {"discord": {}},
-            "latest_version": {
-                "type": "github",
-                "url": "garethgeorge/backrest",
-                "url_commands": [{"type": "regex", "regex": "^v?([0-9.]+)$"}],
-            },
-            "deployed_version": {
-                "type": "manual",
-                "version": image_version("backrest"),
-            },
-        },
-    },
-}
+# Argus parses service ordering from YAML lines, so write YAML rather than JSON.
+argus_config = f"""settings:
+  data:
+    database_file: /var/lib/data/argus/argus.db
+    readonly: true
+  web:
+    listen_host: 0.0.0.0
+    listen_port: 8081
+    disabled_routes:
+      - order_edit
+      - service_create
+      - service_update
+      - service_delete
+
+defaults:
+  service:
+    options:
+      interval: 1h
+      semantic_versioning: true
+    dashboard:
+      auto_approve: false
+
+notify:
+  discord:
+    type: discord
+    url_fields:
+      Token: ${{ARGUS_DISCORD_TOKEN}}
+      WebhookID: ${{ARGUS_DISCORD_WEBHOOK_ID}}
+
+service:
+  argus:
+    comment: Pinned Podman Quadlet image in inventory.py
+    notify:
+      discord: {{}}
+    latest_version:
+      type: github
+      url: release-argus/Argus
+      url_commands:
+        - type: regex
+          regex: "^v?([0-9.]+)$"
+    deployed_version:
+      type: manual
+      version: "{image_version("argus")}"
+
+  forgejo:
+    comment: Running Forgejo HTTP version
+    notify:
+      discord: {{}}
+    latest_version:
+      type: url
+      url: https://code.forgejo.org/api/v1/repos/forgejo/forgejo/releases/latest
+      url_commands:
+        - type: regex
+          regex: '"tag_name":"v?([0-9.]+)"'
+    deployed_version:
+      type: url
+      url: http://forgejo:3000/api/v1/version
+      json: version
+      regex: "^([0-9.]+)"
+
+  pingvin-share:
+    comment: Pinned Podman Quadlet image in inventory.py
+    notify:
+      discord: {{}}
+    latest_version:
+      type: github
+      url: smp46/pingvin-share-x
+      url_commands:
+        - type: regex
+          regex: "^v?([0-9.]+)$"
+    deployed_version:
+      type: manual
+      version: "{image_version("pingvin-share")}"
+
+  backrest:
+    comment: Pinned Podman Quadlet image in inventory.py
+    notify:
+      discord: {{}}
+    latest_version:
+      type: github
+      url: garethgeorge/backrest
+      url_commands:
+        - type: regex
+          regex: "^v?([0-9.]+)$"
+    deployed_version:
+      type: manual
+      version: "{image_version("backrest")}"
+"""
 
 config_changed = write_etc_file(
     "/etc/argus/config.yml",
-    json.dumps(argus_config, indent=2),
+    argus_config,
     name="Write Argus configuration",
     mode="0644",
 )
