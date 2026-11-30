@@ -124,6 +124,7 @@ TasksMax=2048
 ProtectHome=true
 PrivateTmp=true
 TemporaryFileSystem=/run/systemd:ro
+BindReadOnlyPaths=/run/systemd/resolve
 ProtectSystem=strict
 ReadWritePaths=/var/cache/runner-engine /run/runner-engine
 
