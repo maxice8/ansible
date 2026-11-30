@@ -105,6 +105,7 @@ Environment=GOMAXPROCS=2
 
 NoNewPrivileges=true
 DropCapability=ALL
+ReadOnly=true
 Tmpfs=/tmp:rw,nosuid,size=64m
 
 [Service]

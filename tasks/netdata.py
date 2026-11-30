@@ -113,6 +113,13 @@ Secret=netdata_discord_url,type=mount,target=/run/secrets/netdata_discord_url,mo
 Environment=DO_NOT_TRACK=1
 Environment=NETDATA_DISABLE_CLOUD=1
 
+DropCapability=ALL
+AddCapability=CHOWN
+AddCapability=DAC_OVERRIDE
+AddCapability=DAC_READ_SEARCH
+AddCapability=FOWNER
+AddCapability=SETGID
+AddCapability=SETUID
 AddCapability=SYS_PTRACE
 AddCapability=SYS_ADMIN
 

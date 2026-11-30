@@ -58,6 +58,10 @@ Environment=XDG_CACHE_HOME=/var/cache/backrest
 NoNewPrivileges=true
 DropCapability=ALL
 AddCapability=DAC_READ_SEARCH
+ReadOnly=true
+Tmpfs=/tmp:rw,nosuid,size=128m
+Tmpfs=/run/secrets:rw,noexec,nosuid,size=1m
+Tmpfs=/root/.ssh:rw,noexec,nosuid,size=1m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:9898/ > /dev/null || exit 1
 HealthInterval=30s

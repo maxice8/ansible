@@ -128,7 +128,6 @@ Requires=sops-secrets.service user@{engine_uid}.service
 [Container]
 Image={image}
 ContainerName=forgejo-runner
-Network=homelab-ingress.network
 Network=homelab-egress.network
 
 User={engine_uid}:{runner_gid}

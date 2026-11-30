@@ -67,6 +67,7 @@ Description=Internal ingress network between Traefik and web backends
 NetworkName=homelab-ingress
 Internal=true
 IPv6=true
+Options=isolate=strict
 """,
 )
 
@@ -79,6 +80,7 @@ Description=Internal network between Pomerium and protected apps
 NetworkName=homelab-pomerium
 Internal=true
 IPv6=true
+Options=isolate=strict
 """,
 )
 
@@ -90,6 +92,8 @@ Description=Outbound NAT network for containers requiring internet access
 [Network]
 NetworkName=homelab-egress
 IPv6=true
+DisableDNS=true
+Options=isolate=strict
 """,
 )
 
