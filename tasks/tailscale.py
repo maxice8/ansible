@@ -51,11 +51,7 @@ systemd.service(
 
 ts_state = host.get_fact(
     Command,
-    command=(
-        "tailscale status --json 2>/dev/null "
-        '| python3 -c \'import json, sys; print(json.load(sys.stdin).get("BackendState", ""))\' '
-        "2>/dev/null || true"
-    ),
+    command="tailscale status --json 2>/dev/null | jq -r '.BackendState // empty' 2>/dev/null || true",
 )
 
 if ts_state != "Running":

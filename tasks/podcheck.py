@@ -2,17 +2,12 @@
 
 from pyinfra import host
 from pyinfra.facts.files import File
-from pyinfra.operations import apt, files, server, systemd
+from pyinfra.operations import files, server, systemd
 
 from helpers import deploy_unit, write_etc_file
 
 podcheck_cfg = host.data.podcheck
 regctl_cfg = host.data.regctl
-
-apt.packages(
-    name="Install jq for podcheck Discord notifications",
-    packages=["jq"],
-)
 
 files.download(
     name=f"Install regctl {regctl_cfg['version']}",

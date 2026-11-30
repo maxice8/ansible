@@ -9,6 +9,7 @@ apt.packages(
     packages=[
         "ca-certificates",
         "curl",
+        "jq",
         "nftables",
         "python3",
         "unattended-upgrades",
