@@ -36,8 +36,9 @@ PublishPort=22000:22000/udp
 PublishPort=21027:21027/udp
 
 User={uid}:{uid}
+UserNS=auto:size=6000
 Timezone=local
-Volume=syncthing-data.volume:/var/lib/data/syncthing
+Volume=syncthing-data.volume:/var/lib/data/syncthing:idmap
 Environment=HOME=/var/lib/data/syncthing
 Environment=STNOUPGRADE=1
 

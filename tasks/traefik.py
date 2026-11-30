@@ -171,8 +171,9 @@ PublishPort=443:443/tcp
 PublishPort=127.0.0.1:9080:9080/tcp
 
 User={uid}:{uid}
+UserNS=auto:size=6000
 Timezone=local
-Volume=traefik-data.volume:/var/lib/data/traefik
+Volume=traefik-data.volume:/var/lib/data/traefik:idmap
 Volume=/etc/traefik/traefik.yaml:/etc/traefik/traefik.yaml:ro
 Volume=/etc/traefik/routes.yaml:/etc/traefik/routes.yaml:ro
 

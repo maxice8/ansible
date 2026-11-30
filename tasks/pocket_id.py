@@ -35,8 +35,9 @@ Network=homelab-ingress.network
 Network=homelab-egress.network
 
 User={uid}:{uid}
+UserNS=auto:size=6000
 Timezone=local
-Volume=pocket-id-data.volume:/app/data
+Volume=pocket-id-data.volume:/app/data:idmap
 
 Secret=pocket_id_encryption_key,type=env,target=ENCRYPTION_KEY
 Environment=APP_URL=https://id.{domain}

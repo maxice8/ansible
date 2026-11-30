@@ -35,8 +35,9 @@ Network=homelab-egress.network
 PublishPort=23:2222
 
 User={uid}:{uid}
+UserNS=auto:size=6000
 Timezone=local
-Volume=forgejo-data.volume:/var/lib/data/forgejo
+Volume=forgejo-data.volume:/var/lib/data/forgejo:idmap
 
 Secret=forgejo_app_ini,type=mount,target=/run/secrets/app.ini,uid={uid},gid={uid},mode=0400
 Environment=USER_UID={uid}

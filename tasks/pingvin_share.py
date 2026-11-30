@@ -38,9 +38,10 @@ Image={image}
 ContainerName=pingvin-share
 Network=homelab-ingress.network
 
+UserNS=auto
 Timezone=local
-Volume=pingvin-share-data.volume:/opt/app/backend/data
-Volume=pingvin-share-images.volume:/opt/app/frontend/public/img
+Volume=pingvin-share-data.volume:/opt/app/backend/data:idmap
+Volume=pingvin-share-images.volume:/opt/app/frontend/public/img:idmap
 
 Environment=TRUST_PROXY=true
 

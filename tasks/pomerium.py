@@ -93,8 +93,9 @@ Network=homelab-pomerium.network
 Network=homelab-egress.network
 
 User={uid}:{uid}
+UserNS=auto:size=6000
 Timezone=local
-Volume=pomerium-data.volume:/var/lib/data/pomerium
+Volume=pomerium-data.volume:/var/lib/data/pomerium:idmap
 Volume=/etc/pomerium/config.yaml:/pomerium/config.yaml:ro
 
 Secret=pomerium_cookie_secret,type=env,target=COOKIE_SECRET
