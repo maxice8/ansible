@@ -92,7 +92,6 @@ Description=Outbound NAT network for containers requiring internet access
 [Network]
 NetworkName=homelab-egress
 IPv6=true
-DisableDNS=true
 Options=isolate=strict
 """,
 )
