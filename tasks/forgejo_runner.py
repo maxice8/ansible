@@ -123,6 +123,7 @@ MemoryMax=3G
 TasksMax=2048
 ProtectHome=true
 PrivateTmp=true
+TemporaryFileSystem=/run/systemd:ro
 ProtectSystem=strict
 ReadWritePaths=/var/cache/runner-engine /run/runner-engine
 
