@@ -56,13 +56,6 @@ pomerium_config = {
             "http://netdata:19999",
         ),
         make_route("Backrest", "Backup Management", "backrest", "http://backrest:9898"),
-        make_route(
-            "Argus",
-            "Release Monitoring",
-            "argus",
-            "http://argus:8081",
-            allow_websockets=True,
-        ),
     ],
 }
 

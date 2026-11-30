@@ -96,9 +96,9 @@ Description=Capture consistent database snapshots from Podman Quadlet volumes
 
 [Service]
 Type=oneshot
-ExecStartPre=/usr/bin/systemctl stop argus.service forgejo.service pocket-id.service pingvin-share.service pomerium.service syncthing.service
+ExecStartPre=/usr/bin/systemctl stop forgejo.service pocket-id.service pingvin-share.service pomerium.service syncthing.service
 ExecStart=/usr/bin/python3 /usr/local/sbin/backup-capture
-ExecStopPost=/usr/bin/systemctl start argus.service forgejo.service pocket-id.service pingvin-share.service pomerium.service syncthing.service
+ExecStopPost=/usr/bin/systemctl start forgejo.service pocket-id.service pingvin-share.service pomerium.service syncthing.service
 TimeoutStartSec=5min
 """,
 )

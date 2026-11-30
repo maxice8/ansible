@@ -19,7 +19,6 @@ def require(condition: bool, message: str) -> None:
 def main() -> None:
     DEST.mkdir(mode=0o700, exist_ok=True)
     sqlite_sources = {
-        "argus": VOLUMES / "systemd-argus-data/_data/argus.db",
         "forgejo": VOLUMES / "systemd-forgejo-data/_data/data/gitea.db",
         "pocket-id": VOLUMES / "systemd-pocket-id-data/_data/pocket-id.db",
         "pingvin-share": VOLUMES / "systemd-pingvin-share-data/_data/pingvin-share.db",

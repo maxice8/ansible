@@ -15,7 +15,7 @@ AVAILABLE_TASKS = (
     "pocket_id",
     "forgejo",
     "syncthing",
-    "argus",
+    "podcheck",
     "pingvin_share",
     "backrest",
     "netdata",

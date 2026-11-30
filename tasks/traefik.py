@@ -105,7 +105,6 @@ backends = {
     f"id.{domain}": "http://pocket-id:1411",
     f"share.mashu.{domain}": "http://pingvin-share:3000",
     f"pomerium.{domain}": "http://pomerium:8080",
-    f"argus.mashu.{domain}": "http://pomerium:8080",
     f"backrest.mashu.{domain}": "http://pomerium:8080",
     f"netdata.mashu.{domain}": "http://pomerium:8080",
     f"syncthing.mashu.{domain}": "http://pomerium:8080",

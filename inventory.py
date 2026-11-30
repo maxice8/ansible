@@ -23,7 +23,6 @@ IMAGES = {
     "pocket-id": "ghcr.io/pocket-id/pocket-id:v2",
     "forgejo": "codeberg.org/forgejo/forgejo:17.0.1-rootless",
     "syncthing": "docker.io/syncthing/syncthing:2.0",
-    "argus": "ghcr.io/release-argus/argus:0.39.0",
     "pingvin-share": "ghcr.io/smp46/pingvin-share-x:v2.1.1",
     "backrest": "ghcr.io/garethgeorge/backrest:v1.14.1",
     "netdata": "docker.io/netdata/netdata:stable",
@@ -36,6 +35,18 @@ SOPS = {
     "sha256": "53b0abacd38ef1b12a66d6c100956691b9cefce018d91f81e73ddf7438b94d77",
 }
 
+PODCHECK = {
+    "version": "1.3.3",
+    "url": "https://github.com/sudo-kraken/podcheck/releases/download/v1.3.3/podcheck-v1.3.3.tar.gz",
+    "sha256": "cb51df5bd3434b43fa4f5ed9b8d94f57ec5d04b3b767a5a2e898cf84d4be5b4a",
+}
+
+REGCTL = {
+    "version": "0.11.7",
+    "url": "https://github.com/regclient/regclient/releases/download/v0.11.7/regctl-linux-arm64",
+    "sha256": "9f349bab5c407ac04f3dabf99c7c7a6b0f9e9723c23f2775380e804d02c6dbb9",
+}
+
 servers = [
     (
         "mashu",
@@ -46,6 +57,8 @@ servers = [
             "service_ids": SERVICE_IDS,
             "images": IMAGES,
             "sops": SOPS,
+            "podcheck": PODCHECK,
+            "regctl": REGCTL,
         },
     ),
 ]
