@@ -51,7 +51,7 @@ Image={image}
 ContainerName=forgejo
 Network=homelab-ingress.network
 Network=homelab-egress.network
-PublishPort=2222:2222
+PublishPort=23:2222
 
 User={uid}:{uid}
 Volume=forgejo-data.volume:/var/lib/data/forgejo
