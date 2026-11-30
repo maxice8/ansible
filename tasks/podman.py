@@ -1,49 +1,12 @@
-"""Install Podman, configure Quadlet networks, sync Podman secrets, and prune timer."""
+"""Install Podman, configure Quadlet networks, and enable the daily prune timer."""
 
-from pyinfra.operations import apt, files, server, systemd
+from pyinfra.operations import apt, files, systemd
 
-from helpers import deploy_quadlet, deploy_unit, write_etc_file
+from helpers import deploy_quadlet, deploy_unit
 
-podman_installed = apt.packages(
-    name="Install Podman and rootless networking helpers",
-    packages=[
-        "podman",
-        "crun",
-        "uidmap",
-        "slirp4netns",
-        "passt",
-        "aardvark-dns",
-        "netavark",
-    ],
-).changed
-
-write_etc_file(
-    "/etc/containers/containers.conf",
-    """[engine]
-runtime = "crun"
-cgroup_manager = "systemd"
-""",
-    name="Configure native Ubuntu Podman engine",
-)
-
-write_etc_file(
-    "/etc/containers/policy.json",
-    """{
-  "default": [
-    {
-      "type": "insecureAcceptAnything"
-    }
-  ]
-}
-""",
-    name="Configure Podman image signature policy",
-)
-
-write_etc_file(
-    "/etc/containers/registries.conf",
-    """unqualified-search-registries = ["docker.io", "ghcr.io", "codeberg.org"]
-""",
-    name="Configure Podman container registries",
+apt.packages(
+    name="Install Podman",
+    packages=["podman"],
 )
 
 files.directory(
@@ -108,13 +71,6 @@ for net_unit in (
         name=f"Ensure {net_unit} is active",
         service=net_unit,
         running=True,
-    )
-
-# Populate Podman secrets when Podman is newly installed; tasks/sops.py handles updates.
-if podman_installed:
-    server.shell(
-        name="Sync host SOPS secrets into Podman secret store",
-        commands=["/usr/local/sbin/sync-sops-secrets"],
     )
 
 prune_service_changed = deploy_unit(

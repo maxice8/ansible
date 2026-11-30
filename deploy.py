@@ -6,10 +6,10 @@ from pyinfra import host, local
 from pyinfra.operations import server
 
 AVAILABLE_TASKS = (
-    "sops",
     "host_policy",
     "users",
     "podman",
+    "sops",
     "firewall",
     "tailscale",
     "pocket_id",
