@@ -26,13 +26,11 @@ help:
 		'  make update <service> <version>  Update a pinned version and commit' \
 		'    Add dry_run=1 to preview without writing.' \
 		'  make check-updates               Validate component version mappings' \
-		'  make secret service=<service>    Update an encrypted SOPS secret' \
+		'  make secret                      Edit secrets/mashu.sops.yaml in SOPS' \
 		'  make lint                        Run ruff lint checks' \
 		'' \
 		'Versioned services:'
 	@$(PYTHON) scripts/update_component.py --list
-	@printf '%s\n' '' 'Secret services:'
-	@$(PYTHON) scripts/update_secret.py --list
 
 list:
 	@$(PYTHON) scripts/update_component.py --list
@@ -44,7 +42,7 @@ update:
 	@$(PYTHON) scripts/update_component.py $(DRY_RUN_FLAG) "$(service)" "$(version)"
 
 secret:
-	@$(PYTHON) scripts/update_secret.py "$(service)"
+	@SOPS_AGE_KEY_FILE=$${SOPS_AGE_KEY_FILE:-.age-key.txt} sops secrets/mashu.sops.yaml
 
 lint:
 	@ruff check .

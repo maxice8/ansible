@@ -33,10 +33,10 @@ secret management.
 Update pinned versions or secrets with Make, then run Pyinfra directly:
 
 ```sh
-make help                              # List versioned and secret services
+make help                              # List versioned services
 make update forgejo 17.0.2 dry_run=1   # Preview a version update
 make update forgejo 17.0.2             # Update inventory.py and commit
-make secret service=pomerium           # Edit encrypted secrets in secrets/mashu.sops.yaml
+make secret                            # Edit encrypted secrets in secrets/mashu.sops.yaml
 make check-updates                     # Validate update mappings
 make lint                              # Run ruff checks
 
