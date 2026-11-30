@@ -8,7 +8,14 @@ from pyinfra.operations import files, systemd
 from helpers import deploy_quadlet, write_etc_file
 
 uid = host.data.service_ids["argus"]
-image = host.data.images["argus"]
+images = host.data.images
+image = images["argus"]
+
+
+def image_version(name: str) -> str:
+    """Extract the bare version number from a pinned container image tag."""
+    return images[name].rsplit(":", 1)[1].removeprefix("v").removesuffix("-rootless")
+
 
 files.directory(
     name="Create /etc/argus directory",
@@ -62,7 +69,7 @@ argus_config = {
                 "url": "release-argus/Argus",
                 "url_commands": [{"type": "regex", "regex": "^v?([0-9.]+)$"}],
             },
-            "deployed_version": {"type": "manual", "version": "0.39.0"},
+            "deployed_version": {"type": "manual", "version": image_version("argus")},
         },
         "forgejo": {
             "comment": "Running Forgejo HTTP version",
@@ -89,7 +96,10 @@ argus_config = {
                 "url": "smp46/pingvin-share-x",
                 "url_commands": [{"type": "regex", "regex": "^v?([0-9.]+)$"}],
             },
-            "deployed_version": {"type": "manual", "version": "2.1.1"},
+            "deployed_version": {
+                "type": "manual",
+                "version": image_version("pingvin-share"),
+            },
         },
         "backrest": {
             "comment": "Pinned Podman Quadlet image in inventory.py",
@@ -99,7 +109,10 @@ argus_config = {
                 "url": "garethgeorge/backrest",
                 "url_commands": [{"type": "regex", "regex": "^v?([0-9.]+)$"}],
             },
-            "deployed_version": {"type": "manual", "version": "1.14.1"},
+            "deployed_version": {
+                "type": "manual",
+                "version": image_version("backrest"),
+            },
         },
     },
 }

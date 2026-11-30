@@ -31,3 +31,6 @@ jobs:
 
       - name: Check Python formatting
         run: ruff format --check .
+
+      - name: Validate component update mappings
+        run: python3 scripts/update_component.py --check

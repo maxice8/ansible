@@ -30,13 +30,19 @@ decryption.
 
 ## Usage
 
+Update pinned versions or secrets with Make, then run Pyinfra directly:
+
 ```sh
-make dry                         # Preview changes across all tasks
-make deploy                      # Apply all tasks to Mashu
-make deploy TASKS=traefik,argus  # Apply selected tasks only
-make test                        # Verify HTTPS endpoints, containers, and Tailscale SSH
-make secret service=pomerium     # Edit encrypted secrets in secrets/mashu.sops.yaml
-make lint                        # Run ruff checks
+make help                              # List versioned and secret services
+make update forgejo 17.0.2 dry_run=1   # Preview a version update
+make update forgejo 17.0.2             # Update inventory.py and commit
+make secret service=pomerium           # Edit encrypted secrets in secrets/mashu.sops.yaml
+make check-updates                     # Validate update mappings
+make lint                              # Run ruff checks
+
+pyinfra --dry --sudo inventory.py deploy.py
+pyinfra --sudo inventory.py deploy.py
+TASKS=forgejo pyinfra --sudo inventory.py deploy.py
 ```
 
 ## Fresh Host Secret Key
