@@ -1,10 +1,12 @@
-"""Install native Tailscale from upstream APT and reconcile enrollment."""
+"""Install native Tailscale from upstream APT and enroll Mashu when needed."""
 
 import io
 
-from pyinfra.operations import apt, files, systemd
+from pyinfra import host
+from pyinfra.facts.server import Command
+from pyinfra.operations import apt, files, server, systemd
 
-from helpers import deploy_unit, write_etc_file
+from helpers import write_etc_file
 
 key_changed = files.download(
     name="Install the Tailscale APT repository key",
@@ -47,39 +49,25 @@ systemd.service(
     restarted=config_changed,
 )
 
-helper_changed = files.put(
-    name="Install Tailscale enrollment helper",
-    src="scripts/configure_tailscale.py",
-    dest="/usr/local/sbin/configure-tailscale",
-    user="root",
-    group="root",
-    mode="0700",
-).changed
-
-enroll_unit_changed = deploy_unit(
-    "tailscale-enroll.service",
-    """[Unit]
-Description=Reconcile Tailscale SSH, routing, DNS and server tag
-After=tailscaled.service sops-secrets.service
-Requires=tailscaled.service sops-secrets.service
-
-[Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/usr/bin/python3 /usr/local/sbin/configure-tailscale
-LoadCredential=auth-key:/run/homelab-secrets/tailscale_auth_key
-TimeoutStartSec=90s
-
-[Install]
-WantedBy=multi-user.target
-""",
+ts_state = host.get_fact(
+    Command,
+    command=(
+        "tailscale status --json 2>/dev/null "
+        '| python3 -c \'import json, sys; print(json.load(sys.stdin).get("BackendState", ""))\' '
+        "2>/dev/null || true"
+    ),
 )
 
-systemd.service(
-    name="Enable tailscale-enroll.service",
-    service="tailscale-enroll.service",
-    running=True,
-    enabled=True,
-    restarted=helper_changed or enroll_unit_changed,
-    daemon_reload=enroll_unit_changed,
-)
+if ts_state != "Running":
+    server.shell(
+        name="Enroll Tailscale node",
+        commands=[
+            (
+                "tailscale up "
+                "--auth-key=file:/run/homelab-secrets/tailscale_auth_key "
+                "--timeout=60s "
+                "--ssh=true --accept-routes=true --accept-dns=true "
+                "--advertise-tags=tag:server"
+            )
+        ],
+    )
