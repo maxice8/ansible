@@ -20,6 +20,7 @@ MULTILINE_SECRET_KEYS = {
     "forgejo_app_ini",
     "backrest_ssh_key",
     "backrest_known_hosts",
+    "netdata_health_alarm_notify_conf",
 }
 
 # Keys synced into Podman secrets for Quadlet containers.
@@ -34,7 +35,8 @@ PODMAN_SECRET_KEYS = (
     "backrest_ssh_key",
     "backrest_known_hosts",
     "backrest_repository_password",
-    "netdata_discord_url",
+    "netdata_health_alarm_notify_conf",
+    "diun_discord_webhook_url",
     "forgejo_runner_registration_token",
 )
 

@@ -20,9 +20,8 @@ SECRETS = {
     "tailscale": {
         "fields": (("Tailscale auth key", "tailscale_auth_key"),),
     },
-    "argus": {
-        "fields": (("GitHub token", "argus_github_token"),),
-        "discord_webhook": True,
+    "diun": {
+        "fields": (("Discord webhook URL", "diun_discord_webhook_url"),),
     },
     "forgejo": {
         "fields": (),
@@ -39,7 +38,8 @@ SECRETS = {
         "fields": (("Forgejo runner token", "forgejo_runner_registration_token"),),
     },
     "netdata": {
-        "fields": (("Discord webhook URL", "netdata_discord_url"),),
+        "fields": (),
+        "netdata_discord": True,
     },
     "netdata-heartbeat": {
         "fields": (("HetrixTools heartbeat URL", "netdata_heartbeat_url"),),
@@ -128,12 +128,16 @@ def update(service: str) -> None:
         if value:
             updates[key] = value
 
-    if secret.get("discord_webhook"):
+    if secret.get("netdata_discord"):
         webhook_url = getpass.getpass("Discord webhook URL (leave empty to keep): ")
         if webhook_url:
-            webhook_id, webhook_token = parse_discord_webhook(webhook_url)
-            updates["argus_discord_webhook_id"] = webhook_id
-            updates["argus_discord_token"] = webhook_token
+            parse_discord_webhook(webhook_url)
+            updates["netdata_health_alarm_notify_conf"] = (
+                'SEND_EMAIL="NO"\n'
+                'SEND_DISCORD="YES"\n'
+                f'DISCORD_WEBHOOK_URL="{webhook_url}"\n'
+                'DEFAULT_RECIPIENT_DISCORD="netdata-alerts"\n'
+            )
 
     for key, value in updates.items():
         set_secret(path, key, value, environment)

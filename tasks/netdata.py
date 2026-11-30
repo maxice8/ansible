@@ -34,37 +34,6 @@ conf_changed = write_etc_file(
     name="Write Netdata configuration",
 )
 
-alarm_changed = write_etc_file(
-    "/etc/netdata/health_alarm_notify.conf",
-    """SEND_EMAIL="NO"
-SEND_DISCORD="YES"
-DISCORD_WEBHOOK_URL="https://discord.invalid"
-curl="/usr/local/bin/netdata-discord-curl"
-DEFAULT_RECIPIENT_DISCORD="netdata-alerts"
-""",
-    name="Write Netdata Discord alarm config",
-)
-
-curl_changed = write_etc_file(
-    "/etc/netdata/netdata-discord-curl",
-    """#!/bin/sh
-set -eu
-url=$(tr -d '\\r\\n' < /run/secrets/netdata_discord_url)
-args=""
-for arg in "$@"; do
-  if [ "$arg" = "https://discord.invalid/slack" ]; then
-    set -- "$@" "${url}/slack"
-  else
-    set -- "$@" "$arg"
-  fi
-  shift
-done
-exec curl "$@"
-""",
-    name="Write Netdata Discord curl wrapper",
-    mode="0755",
-)
-
 lib_vol_changed = deploy_quadlet(
     "netdata-lib.volume",
     """[Unit]
@@ -102,13 +71,11 @@ Timezone=local
 Volume=netdata-lib.volume:/var/lib/netdata
 Volume=netdata-cache.volume:/var/cache/netdata
 Volume=/etc/netdata/netdata.conf:/etc/netdata/netdata.conf:ro
-Volume=/etc/netdata/health_alarm_notify.conf:/etc/netdata/health_alarm_notify.conf:ro
-Volume=/etc/netdata/netdata-discord-curl:/usr/local/bin/netdata-discord-curl:ro
 Volume=/proc:/host/proc:ro
 Volume=/sys:/host/sys:ro
 Volume=/etc/os-release:/host/etc/os-release:ro
 
-Secret=netdata_discord_url,type=mount,target=/run/secrets/netdata_discord_url,mode=0444
+Secret=netdata_health_alarm_notify_conf,type=mount,target=/etc/netdata/health_alarm_notify.conf,mode=0444
 
 Environment=DO_NOT_TRACK=1
 Environment=NETDATA_DISABLE_CLOUD=1
@@ -145,14 +112,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = (
-    conf_changed
-    or alarm_changed
-    or curl_changed
-    or lib_vol_changed
-    or cache_vol_changed
-    or container_changed
-)
+changed = conf_changed or lib_vol_changed or cache_vol_changed or container_changed
 systemd.service(
     name="Ensure netdata.service is running",
     service="netdata.service",
