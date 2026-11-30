@@ -2,7 +2,7 @@
 
 from pyinfra.operations import server, systemd
 
-from helpers import deploy_unit, write_etc_file
+from helpers import write_etc_file
 
 nft_policy = """#!/usr/sbin/nft -f
 # Own only the hostfilter table; Tailscale and Netavark own their own tables.
@@ -56,37 +56,10 @@ if firewall_changed:
         commands=["/usr/sbin/nft --check -f /etc/nftables.conf"],
     )
 
-unit_changed = deploy_unit(
-    "homelab-firewall.service",
-    """[Unit]
-Description=Native host ingress and Podman forwarding policy
-DefaultDependencies=no
-Wants=network-pre.target
-Before=network-pre.target tailscaled.service
-
-[Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/usr/sbin/nft -f /etc/nftables.conf
-ExecReload=/usr/sbin/nft -f /etc/nftables.conf
-
-[Install]
-WantedBy=multi-user.target
-""",
-)
-
 systemd.service(
-    name="Enable homelab-firewall.service",
-    service="homelab-firewall.service",
+    name="Enable nftables.service",
+    service="nftables.service",
     running=True,
     enabled=True,
-    daemon_reload=unit_changed,
+    reloaded=firewall_changed,
 )
-
-if firewall_changed or unit_changed:
-    systemd.service(
-        name="Reload homelab-firewall.service",
-        service="homelab-firewall.service",
-        running=True,
-        reloaded=True,
-    )

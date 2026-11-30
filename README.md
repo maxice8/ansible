@@ -20,8 +20,8 @@ decryption.
 - **Host Services**: Native Ubuntu `tailscaled` (preserving
   `/var/lib/data/tailscale/tailscaled.state`), lingered rootless `podman.socket`
   for `runner-engine` in `user-5009.slice`, `podcheck.timer` (daily notify-only
-  Podman image update checks via Discord), `homelab-firewall.service`
-  (`nftables`), `homelab-backup-capture.timer`, and `sops-secrets.service`.
+  Podman image update checks via Discord), `nftables.service`,
+  `homelab-backup-capture.timer`, and `sops-secrets.service`.
 - **Host-Side SOPS Secrets**: `secrets/mashu.sops.yaml` is uploaded encrypted to
   `/etc/sops/mashu.sops.yaml` and decrypted on Mashu using
   `/etc/sops/age/key.txt` by `/usr/local/sbin/sync-sops-secrets` into:
