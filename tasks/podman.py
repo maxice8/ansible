@@ -23,9 +23,6 @@ write_etc_file(
     """[engine]
 runtime = "crun"
 cgroup_manager = "systemd"
-
-[network]
-default_rootless_network_cmd = "slirp4netns"
 """,
     name="Configure native Ubuntu Podman engine",
 )

@@ -27,18 +27,13 @@ IMAGES = {
     "pingvin-share": "ghcr.io/smp46/pingvin-share-x:v2.1.1",
     "backrest": "ghcr.io/garethgeorge/backrest:v1.14.1",
     "netdata": "docker.io/netdata/netdata:stable",
+    "forgejo-runner": "code.forgejo.org/forgejo/runner:13.2.2",
 }
 
 SOPS = {
     "version": "3.13.3",
     "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.arm64",
     "sha256": "53b0abacd38ef1b12a66d6c100956691b9cefce018d91f81e73ddf7438b94d77",
-}
-
-FORGEJO_RUNNER = {
-    "version": "13.2.2",
-    "url": "https://code.forgejo.org/forgejo/runner/releases/download/v13.2.2/forgejo-runner-13.2.2-linux-arm64",
-    "sha256": "9122a9f0ce9cc247eeaf11c15b76cb9171c4339fa8c7592180c9f6ba87e453bb",
 }
 
 servers = [
@@ -51,7 +46,6 @@ servers = [
             "service_ids": SERVICE_IDS,
             "images": IMAGES,
             "sops": SOPS,
-            "forgejo_runner": FORGEJO_RUNNER,
         },
     ),
 ]

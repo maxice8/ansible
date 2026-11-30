@@ -1,35 +1,77 @@
-"""Deploy Forgejo Runner with an isolated rootless Podman engine in ci.slice."""
+"""Deploy Forgejo Runner as a Podman Quadlet backed by a lingered rootless podman.socket."""
 
 import json
 
 from pyinfra import host
-from pyinfra.operations import apt, files, systemd
+from pyinfra.facts.files import File
+from pyinfra.operations import files, server, systemd
 
-from helpers import deploy_unit, remove_nix_unit, write_etc_file
+from helpers import deploy_quadlet, migrate_dir_to_volume, write_etc_file
 
-runner_cfg = host.data.forgejo_runner
+engine_uid = host.data.service_ids["runner-engine"]
+runner_gid = host.data.service_ids["forgejo-runner"]
 domain = host.data.domain_name
+image = host.data.images["forgejo-runner"]
 
-apt.packages(
-    name="Install git for Forgejo Runner action checkouts",
-    packages=["git"],
+# Clean up any legacy host-native runner units before Quadlet takeover.
+legacy_units = (
+    "forgejo-runner.service",
+    "runner-engine.service",
+    "runner-engine.socket",
+    "ci.slice",
 )
+has_legacy = any(
+    host.get_fact(File, path=f"/etc/systemd/system/{u}") for u in legacy_units
+)
+if has_legacy:
+    server.shell(
+        name="Remove legacy host-native Forgejo Runner units",
+        commands=[
+            "systemctl disable --now forgejo-runner.service runner-engine.service runner-engine.socket 2>/dev/null || true",
+            "rm -f /etc/systemd/system/forgejo-runner.service /etc/systemd/system/runner-engine.service /etc/systemd/system/runner-engine.socket /etc/systemd/system/ci.slice /usr/local/bin/forgejo-runner",
+            "systemctl daemon-reload",
+        ],
+    )
 
-nix_runner_removed = remove_nix_unit("forgejo-runner.service")
-nix_engine_removed = remove_nix_unit("runner-engine.service")
-remove_nix_unit("runner-engine.socket", include_network=False)
-remove_nix_unit("ci.slice", include_network=False)
-remove_nix_unit("rootless-containers.service", include_network=False)
-
-bin_changed = files.download(
-    name=f"Install forgejo-runner {runner_cfg['version']}",
-    src=runner_cfg["url"],
-    dest="/usr/local/bin/forgejo-runner",
-    sha256sum=runner_cfg["sha256"],
+# Apply the CI CPU/memory resource budget directly to the runner-engine user slice.
+files.directory(
+    name=f"Create /etc/systemd/system/user-{engine_uid}.slice.d",
+    path=f"/etc/systemd/system/user-{engine_uid}.slice.d",
     user="root",
     group="root",
     mode="0755",
-).changed
+)
+
+slice_changed = write_etc_file(
+    f"/etc/systemd/system/user-{engine_uid}.slice.d/10-ci-limits.conf",
+    """[Slice]
+CPUWeight=25
+MemoryHigh=3G
+MemoryMax=4G
+""",
+    name="Configure CI resource limits on runner-engine user slice",
+)
+
+if slice_changed:
+    systemd.daemon_reload(name="Reload systemd for runner-engine slice limits")
+
+# Ensure runner-engine has a home directory and a lingered user session for rootless podman.socket.
+files.directory(
+    name="Ensure runner-engine home directory",
+    path="/var/cache/runner-engine",
+    user="runner-engine",
+    group="forgejo-runner",
+    mode="0700",
+)
+
+server.shell(
+    name="Enable lingered rootless podman.socket for runner-engine",
+    commands=[
+        "loginctl enable-linger runner-engine",
+        f"systemctl start user@{engine_uid}.service",
+        "systemctl --machine=runner-engine@.host --user enable --now podman.socket",
+    ],
+)
 
 files.directory(
     name="Create /etc/forgejo-runner directory",
@@ -42,7 +84,7 @@ files.directory(
 settings = {
     "log": {"level": "info"},
     "runner": {
-        "file": "/var/lib/data/forgejo-runner/.runner",
+        "file": "/data/.runner",
         "capacity": 1,
         "timeout": "3h",
         "shutdown_timeout": "0s",
@@ -59,10 +101,10 @@ settings = {
         "enable_ipv6": False,
         "options": "--cap-drop=ALL --security-opt=no-new-privileges",
         "valid_volumes": ["ansible-nix-ci"],
-        "docker_host": "unix:///run/runner-engine/podman.sock",
+        "docker_host": "unix:///run/podman/podman.sock",
         "force_pull": False,
     },
-    "host": {"workdir_parent": "/var/cache/forgejo-runner/work"},
+    "host": {"workdir_parent": "/tmp/forgejo-runner-work"},
 }
 
 config_changed = write_etc_file(
@@ -72,137 +114,83 @@ config_changed = write_etc_file(
     mode="0644",
 )
 
-slice_changed = deploy_unit(
-    "ci.slice",
-    """[Unit]
-Description=Forgejo CI resource budget
+vol_changed = deploy_quadlet(
+    "forgejo-runner-data.volume",
+    f"""[Unit]
+Description=Persistent Forgejo Runner registration state
 
-[Slice]
-CPUWeight=25
-MemoryHigh=3G
-MemoryMax=4G
+[Volume]
+User={engine_uid}
+Group={runner_gid}
 """,
 )
 
-socket_changed = deploy_unit(
-    "runner-engine.socket",
-    """[Unit]
-Description=Rootless Podman API socket for Forgejo Runner
+if vol_changed:
+    systemd.daemon_reload(name="Reload systemd for forgejo-runner-data.volume")
 
-[Socket]
-ListenStream=/run/runner-engine/podman.sock
-SocketUser=runner-engine
-SocketGroup=forgejo-runner
-SocketMode=0660
-DirectoryMode=0750
-RemoveOnStop=true
-
-[Install]
-WantedBy=sockets.target
-""",
+systemd.service(
+    name="Ensure forgejo-runner-data-volume.service is active",
+    service="forgejo-runner-data-volume.service",
+    running=True,
 )
 
-engine_changed = deploy_unit(
-    "runner-engine.service",
-    """[Unit]
-Description=Rootless Podman engine for Forgejo CI jobs
-After=network-online.target runner-engine.socket
-Requires=runner-engine.socket
-
-[Service]
-Slice=ci.slice
-User=runner-engine
-Group=forgejo-runner
-Environment=HOME=/var/cache/runner-engine
-Environment=XDG_RUNTIME_DIR=/run/runner-engine
-CacheDirectory=runner-engine
-CacheDirectoryMode=0700
-RuntimeDirectory=runner-engine
-RuntimeDirectoryMode=0750
-RuntimeDirectoryPreserve=yes
-ExecStart=/usr/bin/podman --cgroup-manager=cgroupfs --runtime=/usr/bin/crun --storage-driver=vfs --root=/var/cache/runner-engine/containers --runroot=/run/runner-engine/storage system service --time=0
-UMask=0007
-Restart=on-failure
-RestartSec=5
-MemoryMax=3G
-TasksMax=2048
-ProtectHome=true
-PrivateTmp=true
-TemporaryFileSystem=/run/systemd:ro
-BindReadOnlyPaths=/run/systemd/resolve
-ProtectSystem=strict
-ReadWritePaths=/var/cache/runner-engine /run/runner-engine
-
-[Install]
-WantedBy=multi-user.target
-""",
+migrate_dir_to_volume(
+    "forgejo-runner-data",
+    "/var/lib/data/forgejo-runner",
+    uid=engine_uid,
+    gid=runner_gid,
 )
 
-runner_changed = deploy_unit(
-    "forgejo-runner.service",
+container_changed = deploy_quadlet(
+    "forgejo-runner.container",
     f"""[Unit]
 Description=Forgejo Actions Runner
-After=network-online.target forgejo.service runner-engine.service sops-secrets.service
-Requires=runner-engine.service sops-secrets.service
+After=network-online.target sops-secrets.service forgejo.service user@{engine_uid}.service homelab-ingress-network.service homelab-egress-network.service
+Wants=network-online.target
+Requires=sops-secrets.service user@{engine_uid}.service
+
+[Container]
+Image={image}
+ContainerName=forgejo-runner
+Network=homelab-ingress.network
+Network=homelab-egress.network
+
+User={engine_uid}:{runner_gid}
+Volume=forgejo-runner-data.volume:/data
+Volume=/etc/forgejo-runner/config.json:/etc/forgejo-runner/config.json:ro
+Volume=/run/user/{engine_uid}/podman/podman.sock:/run/podman/podman.sock
+
+Secret=forgejo_runner_registration_token,type=env,target=FORGEJO_RUNNER_TOKEN
+Environment=HOME=/data
+Environment=DOCKER_HOST=unix:///run/podman/podman.sock
+
+PodmanArgs=--entrypoint /bin/sh
+Exec=-eu -c 'if [ ! -s /data/.runner ]; then forgejo-runner register --no-interactive --instance https://git.{domain} --token "$FORGEJO_RUNNER_TOKEN" --name mashu-runner --config /etc/forgejo-runner/config.json; fi; exec forgejo-runner daemon --config /etc/forgejo-runner/config.json'
+
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Tmpfs=/tmp:rw,nosuid
 
 [Service]
-Slice=ci.slice
-User=forgejo-runner
-Group=forgejo-runner
-Environment=HOME=/var/lib/data/forgejo-runner
-Environment=DOCKER_HOST=unix:///run/runner-engine/podman.sock
-StateDirectory=data/forgejo-runner
-StateDirectoryMode=0700
-CacheDirectory=forgejo-runner
-WorkingDirectory=/var/lib/data/forgejo-runner
-LoadCredential=registration-token:/run/homelab-secrets/forgejo_runner_registration_token
-ExecStartPre=/bin/bash -euo pipefail -c 'if [ ! -s /var/lib/data/forgejo-runner/.runner ]; then {{ printf "%%s\\n" "https://git.{domain}"; printf "%%s\\n" "$(< "$CREDENTIALS_DIRECTORY/registration-token")"; printf "%%s\\n" "mashu-runner" ""; }} | /usr/local/bin/forgejo-runner register --config /etc/forgejo-runner/config.json; fi'
-ExecStart=/usr/local/bin/forgejo-runner daemon --config /etc/forgejo-runner/config.json
+Slice=user-{engine_uid}.slice
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=5s
 MemoryMax=1G
 TasksMax=256
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-PrivateDevices=true
+TimeoutStartSec=300
 
 [Install]
 WantedBy=multi-user.target
 """,
 )
 
-reload_needed = (
-    nix_runner_removed
-    or nix_engine_removed
-    or slice_changed
-    or socket_changed
-    or engine_changed
-    or runner_changed
-)
-
+changed = has_legacy or config_changed or vol_changed or container_changed
 systemd.service(
-    name="Enable runner-engine.socket",
-    service="runner-engine.socket",
-    running=True,
-    enabled=True,
-    daemon_reload=reload_needed,
-)
-
-systemd.service(
-    name="Enable runner-engine.service",
-    service="runner-engine.service",
-    running=True,
-    enabled=True,
-    restarted=nix_engine_removed or engine_changed,
-)
-
-systemd.service(
-    name="Enable forgejo-runner.service",
+    name="Ensure forgejo-runner.service is running",
     service="forgejo-runner.service",
     running=True,
-    enabled=True,
-    restarted=nix_runner_removed or bin_changed or config_changed or runner_changed,
+    restarted=changed,
+    daemon_reload=changed,
 )

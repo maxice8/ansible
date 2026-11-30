@@ -35,6 +35,7 @@ PODMAN_SECRET_KEYS = (
     "backrest_known_hosts",
     "backrest_repository_password",
     "netdata_discord_url",
+    "forgejo_runner_registration_token",
 )
 
 
