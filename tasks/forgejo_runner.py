@@ -3,12 +3,17 @@
 import json
 
 from pyinfra import host
-from pyinfra.operations import files, systemd
+from pyinfra.operations import apt, files, systemd
 
 from helpers import deploy_unit, remove_nix_unit, write_etc_file
 
 runner_cfg = host.data.forgejo_runner
 domain = host.data.domain_name
+
+apt.packages(
+    name="Install git for Forgejo Runner action checkouts",
+    packages=["git"],
+)
 
 nix_runner_removed = remove_nix_unit("forgejo-runner.service")
 nix_engine_removed = remove_nix_unit("runner-engine.service")
