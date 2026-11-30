@@ -1,4 +1,4 @@
-# Workstation tools for Ubuntu bootstrap, Nix deployments and encrypted secret editing.
+# Workstation tools for Pyinfra deployments and encrypted secret editing.
 { pkgs, ... }:
 {
   packages = with pkgs; [
@@ -10,9 +10,6 @@
     curl
     age
     sops
-    nixfmt
-    nix-output-monitor
-    nvd
     ruff
     gitleaks
   ];
