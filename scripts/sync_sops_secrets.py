@@ -18,7 +18,6 @@ HASH_LABEL = "io.maxice8.content-sha256"
 # Multiline file secrets whose exact trailing newlines should be preserved.
 MULTILINE_SECRET_KEYS = {
     "forgejo_app_ini",
-    "backrest_config_json",
     "backrest_ssh_key",
     "backrest_known_hosts",
 }
@@ -32,7 +31,6 @@ PODMAN_SECRET_KEYS = (
     "pomerium_idp_client_id",
     "pomerium_idp_client_secret",
     "forgejo_app_ini",
-    "backrest_config_json",
     "backrest_ssh_key",
     "backrest_known_hosts",
     "backrest_repository_password",

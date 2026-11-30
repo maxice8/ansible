@@ -1,20 +1,15 @@
 """Pyinfra inventory and pinned versions for Mashu."""
 
+import os
+
 SERVICE_IDS = {
     "syncthing": 5001,
     "traefik": 5002,
     "pomerium": 5003,
     "pocket-id": 5004,
     "forgejo": 5005,
-    "pingvin-share": 5006,
-    "argus": 5007,
-    "backrest": 5008,
     "runner-engine": 5009,
-    "unbound": 5010,
-    "netdata": 5011,
     "forgejo-runner": 5012,
-    "archisteamfarm": 5013,
-    "pingvin-share-frontend": 5014,
 }
 
 IMAGES = {
@@ -51,7 +46,7 @@ servers = [
     (
         "mashu",
         {
-            "ssh_hostname": "2603:c025:4005:8f7e:0:b837:618:268c",
+            "ssh_hostname": os.environ.get("MASHU_HOST", "mashu"),
             "ssh_user": "ubuntu",
             "domain_name": "maxice8.com",
             "service_ids": SERVICE_IDS,
