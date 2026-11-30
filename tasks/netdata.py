@@ -3,7 +3,13 @@
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import deploy_quadlet, deploy_unit, write_etc_file
+from helpers import (
+    deploy_host_secret,
+    deploy_quadlet,
+    deploy_unit,
+    sync_podman_secret,
+    write_etc_file,
+)
 
 image = host.data.images["netdata"]
 
@@ -52,13 +58,14 @@ Description=Persistent Netdata dbengine metrics cache
 """,
 )
 
+secret_changed = sync_podman_secret("netdata_health_alarm_notify_conf", multiline=True)
+
 container_changed = deploy_quadlet(
     "netdata.container",
     f"""[Unit]
 Description=Netdata System Monitoring
-After=network-online.target sops-secrets.service
+After=network-online.target
 Wants=network-online.target
-Requires=sops-secrets.service
 
 [Container]
 Image={image}
@@ -112,7 +119,13 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = conf_changed or lib_vol_changed or cache_vol_changed or container_changed
+changed = (
+    conf_changed
+    or lib_vol_changed
+    or cache_vol_changed
+    or secret_changed
+    or container_changed
+)
 systemd.service(
     name="Ensure netdata.service is running",
     service="netdata.service",
@@ -121,18 +134,20 @@ systemd.service(
     daemon_reload=changed,
 )
 
+deploy_host_secret("netdata_heartbeat_url")
+
 hb_service_changed = deploy_unit(
     "netdata-heartbeat.service",
     """[Unit]
 Description=Send Netdata uptime heartbeat
-After=netdata.service sops-secrets.service
-Requires=netdata.service sops-secrets.service
+After=netdata.service
+Requires=netdata.service
 
 [Service]
 Type=oneshot
 ExecCondition=/usr/bin/podman healthcheck run netdata
 ExecStart=/bin/sh -eu -c '/usr/bin/curl -fsS --max-time 10 --output /dev/null --proto "=https" --variable "heartbeat@$CREDENTIALS_DIRECTORY/url" --expand-url "{{heartbeat:trim}}"'
-LoadCredential=url:/run/homelab-secrets/netdata_heartbeat_url
+LoadCredential=url:/etc/homelab-secrets/netdata_heartbeat_url
 TimeoutStartSec=30
 """,
 )

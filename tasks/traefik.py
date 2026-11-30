@@ -5,7 +5,7 @@ import json
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import deploy_quadlet, write_etc_file
+from helpers import deploy_quadlet, sync_podman_secret, write_etc_file
 
 uid = host.data.service_ids["traefik"]
 domain = host.data.domain_name
@@ -153,13 +153,14 @@ Group={uid}
 """,
 )
 
+secret_changed = sync_podman_secret("cloudflare_dns_api_token")
+
 container_changed = deploy_quadlet(
     "traefik.container",
     f"""[Unit]
 Description=Traefik Reverse Proxy
-After=network-online.target sops-secrets.service
+After=network-online.target
 Wants=network-online.target
-Requires=sops-secrets.service
 
 [Container]
 Image={image}
@@ -207,7 +208,13 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = static_changed or routes_changed or vol_changed or container_changed
+changed = (
+    static_changed
+    or routes_changed
+    or vol_changed
+    or secret_changed
+    or container_changed
+)
 systemd.service(
     name="Ensure traefik.service is running",
     service="traefik.service",

@@ -3,7 +3,7 @@
 from pyinfra import host
 from pyinfra.operations import systemd
 
-from helpers import deploy_quadlet
+from helpers import deploy_quadlet, sync_podman_secret
 
 image = host.data.images["diun"]
 
@@ -23,13 +23,15 @@ Description=Persistent Diun image manifest database
 """,
 )
 
+secret_changed = sync_podman_secret("diun_discord_webhook_url")
+
 container_changed = deploy_quadlet(
     "diun.container",
     f"""[Unit]
 Description=Diun Container Image Update Notifier
-After=network-online.target sops-secrets.service podman.socket
+After=network-online.target podman.socket
 Wants=network-online.target
-Requires=sops-secrets.service podman.socket
+Requires=podman.socket
 
 [Container]
 Image={image}
@@ -63,7 +65,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = vol_changed or container_changed
+changed = vol_changed or secret_changed or container_changed
 systemd.service(
     name="Ensure diun.service is running",
     service="diun.service",

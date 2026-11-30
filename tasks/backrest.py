@@ -3,7 +3,7 @@
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import deploy_quadlet, deploy_unit
+from helpers import deploy_quadlet, deploy_unit, sync_podman_secret
 
 image = host.data.images["backrest"]
 
@@ -25,13 +25,20 @@ Description=Backrest Restic cache volume
 """,
 )
 
+secret_changed = any(
+    [
+        sync_podman_secret("backrest_repository_password"),
+        sync_podman_secret("backrest_ssh_key", multiline=True),
+        sync_podman_secret("backrest_known_hosts", multiline=True),
+    ]
+)
+
 container_changed = deploy_quadlet(
     "backrest.container",
     f"""[Unit]
 Description=Backrest Backup Service
-After=network-online.target sops-secrets.service
+After=network-online.target
 Wants=network-online.target
-Requires=sops-secrets.service
 
 [Container]
 Image={image}
@@ -85,7 +92,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = vol_changed or cache_vol_changed or container_changed
+changed = vol_changed or cache_vol_changed or secret_changed or container_changed
 systemd.service(
     name="Ensure backrest.service is running",
     service="backrest.service",

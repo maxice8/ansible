@@ -25,12 +25,6 @@ IMAGES = {
     "diun": "docker.io/crazymax/diun:4.34.0",
 }
 
-SOPS = {
-    "version": "3.13.3",
-    "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.arm64",
-    "sha256": "53b0abacd38ef1b12a66d6c100956691b9cefce018d91f81e73ddf7438b94d77",
-}
-
 servers = [
     (
         "mashu",
@@ -40,7 +34,6 @@ servers = [
             "domain_name": "maxice8.com",
             "service_ids": SERVICE_IDS,
             "images": IMAGES,
-            "sops": SOPS,
         },
     ),
 ]

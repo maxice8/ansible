@@ -3,7 +3,7 @@
 from pyinfra import host
 from pyinfra.operations import systemd
 
-from helpers import deploy_quadlet, deploy_unit
+from helpers import deploy_host_secret, deploy_quadlet, deploy_unit
 
 uid = host.data.service_ids["syncthing"]
 image = host.data.images["syncthing"]
@@ -80,18 +80,20 @@ systemd.service(
     daemon_reload=changed,
 )
 
+deploy_host_secret("syncthing_heartbeat_url")
+
 hb_service_changed = deploy_unit(
     "syncthing-heartbeat.service",
     """[Unit]
 Description=Send Syncthing uptime heartbeat
-After=syncthing.service sops-secrets.service
-Requires=syncthing.service sops-secrets.service
+After=syncthing.service
+Requires=syncthing.service
 
 [Service]
 Type=oneshot
 ExecCondition=/usr/bin/podman healthcheck run syncthing
 ExecStart=/bin/sh -eu -c '/usr/bin/curl --fail --silent --show-error --max-time 10 --output /dev/null --proto "=https" --variable "heartbeat@$CREDENTIALS_DIRECTORY/url" --expand-url "{{heartbeat:trim}}"'
-LoadCredential=url:/run/homelab-secrets/syncthing_heartbeat_url
+LoadCredential=url:/etc/homelab-secrets/syncthing_heartbeat_url
 TimeoutStartSec=30
 """,
 )

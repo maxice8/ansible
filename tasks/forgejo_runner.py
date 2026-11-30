@@ -6,7 +6,7 @@ from pyinfra import host
 from pyinfra.facts.server import Command
 from pyinfra.operations import files, server, systemd
 
-from helpers import deploy_quadlet, write_etc_file
+from helpers import deploy_quadlet, sync_podman_secret, write_etc_file
 
 engine_uid = host.data.service_ids["runner-engine"]
 runner_gid = host.data.service_ids["forgejo-runner"]
@@ -117,13 +117,15 @@ Group={runner_gid}
 """,
 )
 
+secret_changed = sync_podman_secret("forgejo_runner_registration_token")
+
 container_changed = deploy_quadlet(
     "forgejo-runner.container",
     f"""[Unit]
 Description=Forgejo Actions Runner
-After=network-online.target sops-secrets.service forgejo.service user@{engine_uid}.service
+After=network-online.target forgejo.service user@{engine_uid}.service
 Wants=network-online.target
-Requires=sops-secrets.service user@{engine_uid}.service
+Requires=user@{engine_uid}.service
 
 [Container]
 Image={image}
@@ -162,7 +164,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = config_changed or vol_changed or container_changed
+changed = config_changed or vol_changed or secret_changed or container_changed
 systemd.service(
     name="Ensure forgejo-runner.service is running",
     service="forgejo-runner.service",

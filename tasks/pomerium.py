@@ -5,7 +5,7 @@ import json
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import deploy_quadlet, write_etc_file
+from helpers import deploy_quadlet, sync_podman_secret, write_etc_file
 
 uid = host.data.service_ids["pomerium"]
 domain = host.data.domain_name
@@ -77,13 +77,21 @@ Group={uid}
 """,
 )
 
+secret_changed = any(
+    [
+        sync_podman_secret("pomerium_cookie_secret"),
+        sync_podman_secret("pomerium_shared_secret"),
+        sync_podman_secret("pomerium_idp_client_id"),
+        sync_podman_secret("pomerium_idp_client_secret"),
+    ]
+)
+
 container_changed = deploy_quadlet(
     "pomerium.container",
     f"""[Unit]
 Description=Pomerium Identity-Aware Proxy
-After=network-online.target sops-secrets.service
+After=network-online.target
 Wants=network-online.target
-Requires=sops-secrets.service
 
 [Container]
 Image={image}
@@ -121,7 +129,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = config_changed or vol_changed or container_changed
+changed = config_changed or vol_changed or secret_changed or container_changed
 systemd.service(
     name="Ensure pomerium.service is running",
     service="pomerium.service",

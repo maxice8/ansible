@@ -9,7 +9,6 @@ AVAILABLE_TASKS = (
     "host_policy",
     "users",
     "podman",
-    "sops",
     "firewall",
     "tailscale",
     "pocket_id",

@@ -3,7 +3,7 @@
 from pyinfra import host
 from pyinfra.operations import systemd
 
-from helpers import deploy_quadlet
+from helpers import deploy_quadlet, sync_podman_secret
 
 uid = host.data.service_ids["forgejo"]
 image = host.data.images["forgejo"]
@@ -19,13 +19,14 @@ Group={uid}
 """,
 )
 
+secret_changed = sync_podman_secret("forgejo_app_ini", multiline=True)
+
 container_changed = deploy_quadlet(
     "forgejo.container",
     f"""[Unit]
 Description=Forgejo Git Server
-After=network-online.target sops-secrets.service
+After=network-online.target
 Wants=network-online.target
-Requires=sops-secrets.service
 
 [Container]
 Image={image}
@@ -83,7 +84,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = vol_changed or container_changed
+changed = vol_changed or secret_changed or container_changed
 systemd.service(
     name="Ensure forgejo.service is running",
     service="forgejo.service",

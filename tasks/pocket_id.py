@@ -3,7 +3,7 @@
 from pyinfra import host
 from pyinfra.operations import systemd
 
-from helpers import deploy_quadlet
+from helpers import deploy_quadlet, sync_podman_secret
 
 uid = host.data.service_ids["pocket-id"]
 domain = host.data.domain_name
@@ -20,13 +20,14 @@ Group={uid}
 """,
 )
 
+secret_changed = sync_podman_secret("pocket_id_encryption_key")
+
 container_changed = deploy_quadlet(
     "pocket-id.container",
     f"""[Unit]
 Description=Pocket ID (OIDC Provider)
-After=network-online.target sops-secrets.service
+After=network-online.target
 Wants=network-online.target
-Requires=sops-secrets.service
 
 [Container]
 Image={image}
@@ -77,7 +78,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = vol_changed or container_changed
+changed = vol_changed or secret_changed or container_changed
 systemd.service(
     name="Ensure pocket-id.service is running",
     service="pocket-id.service",

@@ -6,6 +6,8 @@ from pyinfra import host
 from pyinfra.facts.server import Command
 from pyinfra.operations import apt, files, server, systemd
 
+from helpers import get_sops_secret
+
 key_changed = files.download(
     name="Install the Tailscale APT repository key",
     src="https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg",
@@ -46,12 +48,21 @@ ts_state = host.get_fact(
 )
 
 if ts_state != "Running":
+    auth_key_file = "/run/.pyinfra-tailscale-auth-key"
+    files.put(
+        name="Stage Tailscale auth key",
+        src=io.StringIO(get_sops_secret("tailscale_auth_key")),
+        dest=auth_key_file,
+        user="root",
+        group="root",
+        mode="0600",
+    )
     server.shell(
         name="Enroll Tailscale node",
         commands=[
             (
-                "tailscale up "
-                "--auth-key=file:/run/homelab-secrets/tailscale_auth_key "
+                f"trap 'rm -f {auth_key_file}' EXIT; "
+                f"tailscale up --auth-key=file:{auth_key_file} "
                 "--timeout=60s "
                 "--ssh=true --accept-routes=true --accept-dns=true "
                 "--advertise-tags=tag:server"
