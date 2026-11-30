@@ -4,7 +4,7 @@ from pyinfra.operations import apt, files, server, systemd
 
 from helpers import deploy_quadlet, deploy_unit, write_etc_file
 
-apt.packages(
+podman_installed = apt.packages(
     name="Install Podman and rootless networking helpers",
     packages=[
         "podman",
@@ -15,8 +15,7 @@ apt.packages(
         "aardvark-dns",
         "netavark",
     ],
-    update=True,
-)
+).changed
 
 write_etc_file(
     "/etc/containers/containers.conf",
@@ -108,11 +107,12 @@ for net_unit in (
         running=True,
     )
 
-# Populate Podman secrets from the host-side SOPS file now that podman is installed.
-server.shell(
-    name="Sync host SOPS secrets into Podman secret store",
-    commands=["/usr/local/sbin/sync-sops-secrets"],
-)
+# Populate Podman secrets when Podman is newly installed; tasks/sops.py handles updates.
+if podman_installed:
+    server.shell(
+        name="Sync host SOPS secrets into Podman secret store",
+        commands=["/usr/local/sbin/sync-sops-secrets"],
+    )
 
 prune_service_changed = deploy_unit(
     "podman-system-prune.service",
