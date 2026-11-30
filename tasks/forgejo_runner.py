@@ -115,7 +115,7 @@ CacheDirectoryMode=0700
 RuntimeDirectory=runner-engine
 RuntimeDirectoryMode=0750
 RuntimeDirectoryPreserve=yes
-ExecStart=/usr/bin/podman --storage-driver=vfs --root=/var/cache/runner-engine/containers --runroot=/run/runner-engine/storage system service --time=0
+ExecStart=/usr/bin/podman --cgroup-manager=cgroupfs --runtime=/usr/bin/crun --storage-driver=vfs --root=/var/cache/runner-engine/containers --runroot=/run/runner-engine/storage system service --time=0
 UMask=0007
 Restart=on-failure
 RestartSec=5
