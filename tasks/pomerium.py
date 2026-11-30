@@ -106,7 +106,7 @@ Environment=GOMAXPROCS=2
 NoNewPrivileges=true
 DropCapability=ALL
 ReadOnly=true
-Tmpfs=/tmp:rw,nosuid,size=64m
+Tmpfs=/tmp:rw,nosuid,size=256m
 
 [Service]
 Restart=on-failure
