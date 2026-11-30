@@ -3,7 +3,7 @@
 import json
 
 from pyinfra import host
-from pyinfra.operations import files, server, systemd
+from pyinfra.operations import files, systemd
 
 from helpers import deploy_unit, remove_nix_unit, write_etc_file
 
@@ -66,20 +66,6 @@ config_changed = write_etc_file(
     name="Write Forgejo Runner configuration",
     mode="0644",
 )
-
-# Permit Ubuntu's pasta AppArmor profile to write PID/socket files under /run/runner-engine.
-pasta_aa_changed = write_etc_file(
-    "/etc/apparmor.d/local/usr.bin.pasta",
-    "/run/runner-engine/** rwk,\n",
-    name="Allow pasta access to /run/runner-engine in AppArmor",
-    mode="0644",
-)
-
-if pasta_aa_changed:
-    server.shell(
-        name="Reload pasta AppArmor profile",
-        commands=["/usr/sbin/apparmor_parser -r /etc/apparmor.d/usr.bin.pasta"],
-    )
 
 slice_changed = deploy_unit(
     "ci.slice",
