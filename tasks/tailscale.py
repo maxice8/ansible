@@ -6,8 +6,6 @@ from pyinfra import host
 from pyinfra.facts.server import Command
 from pyinfra.operations import apt, files, server, systemd
 
-from helpers import write_etc_file
-
 key_changed = files.download(
     name="Install the Tailscale APT repository key",
     src="https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg",
@@ -29,12 +27,6 @@ repo_changed = files.put(
     mode="0644",
 ).changed
 
-config_changed = write_etc_file(
-    "/etc/default/tailscaled",
-    'PORT="41641"\nFLAGS="--state=/var/lib/data/tailscale/tailscaled.state"\n',
-    name="Configure tailscaled state path and port",
-)
-
 apt.packages(
     name="Install Tailscale package",
     packages=["tailscale"],
@@ -46,7 +38,6 @@ systemd.service(
     service="tailscaled.service",
     running=True,
     enabled=True,
-    restarted=config_changed,
 )
 
 ts_state = host.get_fact(

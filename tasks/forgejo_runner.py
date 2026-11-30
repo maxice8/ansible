@@ -91,7 +91,7 @@ settings = {
         "privileged": False,
         "enable_ipv6": False,
         "options": "--cap-drop=ALL --security-opt=no-new-privileges",
-        "valid_volumes": ["ansible-nix-ci"],
+        "valid_volumes": [],
         # Do not mount the Podman socket inside CI job containers.
         "docker_host": "-",
         "force_pull": False,
