@@ -39,7 +39,7 @@ ContainerName=backrest
 Network=homelab-pomerium.network
 Network=homelab-egress.network
 
-Timezone=local
+Timezone=America/Sao_Paulo
 Volume=backrest-data.volume:/var/lib/data/backrest
 Volume=backrest-cache.volume:/var/cache/backrest
 Volume=/var/lib/containers/storage/volumes:/var/lib/containers/storage/volumes:ro
