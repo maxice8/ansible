@@ -3,12 +3,9 @@
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import deploy_quadlet, deploy_unit, migrate_dir_to_volume, remove_nix_unit
+from helpers import deploy_quadlet, deploy_unit
 
 image = host.data.images["backrest"]
-
-nix_removed = remove_nix_unit("backrest.service")
-remove_nix_unit("homelab-backup-capture.service", include_network=False)
 
 vol_changed = deploy_quadlet(
     "backrest-data.volume",
@@ -28,25 +25,6 @@ Description=Backrest Restic cache volume
 """,
 )
 
-if vol_changed or cache_vol_changed:
-    systemd.daemon_reload(name="Reload systemd for backrest volumes")
-
-for vol_unit in ("backrest-data-volume.service", "backrest-cache-volume.service"):
-    systemd.service(
-        name=f"Ensure {vol_unit} is active",
-        service=vol_unit,
-        running=True,
-    )
-
-migrate_dir_to_volume(
-    "backrest-data",
-    "/var/lib/data/backrest",
-    uid=0,
-    gid=0,
-)
-
-# Backrest runs as root inside its container with read-only access to Quadlet volumes
-# and /var/lib/data so it can back up all service UIDs without host-wide root access.
 container_changed = deploy_quadlet(
     "backrest.container",
     f"""[Unit]
@@ -93,7 +71,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = nix_removed or vol_changed or cache_vol_changed or container_changed
+changed = vol_changed or cache_vol_changed or container_changed
 systemd.service(
     name="Ensure backrest.service is running",
     service="backrest.service",

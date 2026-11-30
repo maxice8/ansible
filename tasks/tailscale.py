@@ -1,12 +1,10 @@
-"""Install native Tailscale from upstream APT while preserving Mashu's node identity."""
+"""Install native Tailscale from upstream APT and reconcile enrollment."""
 
 import io
 
-from pyinfra import host
-from pyinfra.facts.server import Command
-from pyinfra.operations import apt, files, server, systemd
+from pyinfra.operations import apt, files, systemd
 
-from helpers import deploy_unit, remove_nix_unit, write_etc_file
+from helpers import deploy_unit, write_etc_file
 
 key_changed = files.download(
     name="Install the Tailscale APT repository key",
@@ -29,11 +27,10 @@ repo_changed = files.put(
     mode="0644",
 ).changed
 
-# Preserve existing Tailscale node identity in /var/lib/data/tailscale/tailscaled.state.
 config_changed = write_etc_file(
     "/etc/default/tailscaled",
     'PORT="41641"\nFLAGS="--state=/var/lib/data/tailscale/tailscaled.state"\n',
-    name="Configure tailscaled to use /var/lib/data/tailscale/tailscaled.state",
+    name="Configure tailscaled state path and port",
 )
 
 apt.packages(
@@ -42,30 +39,12 @@ apt.packages(
     update=key_changed or repo_changed,
 )
 
-# Remove legacy Nix symlink so /usr/bin/tailscale is used.
-nix_ts_bin = host.get_fact(
-    Command,
-    command=(
-        "t=$(readlink -f /usr/local/bin/tailscale 2>/dev/null || true); "
-        'case "$t" in /nix/store/*) printf yes;; *) printf no;; esac'
-    ),
-)
-if nix_ts_bin == "yes":
-    server.shell(
-        name="Remove legacy Nix /usr/local/bin/tailscale symlink",
-        commands=["rm -f /usr/local/bin/tailscale"],
-    )
-
-nix_unit_removed = remove_nix_unit("tailscaled.service", include_network=False)
-remove_nix_unit("tailscale-enroll.service", include_network=False)
-
 systemd.service(
     name="Enable and start native tailscaled.service",
     service="tailscaled.service",
     running=True,
     enabled=True,
-    restarted=config_changed or nix_unit_removed,
-    daemon_reload=nix_unit_removed,
+    restarted=config_changed,
 )
 
 helper_changed = files.put(

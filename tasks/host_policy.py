@@ -2,7 +2,7 @@
 
 from pyinfra.operations import apt, files, server, systemd
 
-from helpers import deploy_unit, remove_nix_unit, write_etc_file
+from helpers import deploy_unit, write_etc_file
 
 apt.packages(
     name="Install base Ubuntu utilities",
@@ -167,10 +167,6 @@ for timer in ("apt-daily.timer", "apt-daily-upgrade.timer", "fstrim.timer"):
         running=True,
         enabled=True,
     )
-
-remove_nix_unit("homelab-host-policy.service", include_network=False)
-remove_nix_unit("usg-audit.service", include_network=False)
-remove_nix_unit("usg-audit.timer", include_network=False)
 
 usg_service_changed = deploy_unit(
     "usg-audit.service",

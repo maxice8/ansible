@@ -3,35 +3,14 @@
 import json
 
 from pyinfra import host
-from pyinfra.facts.files import File
 from pyinfra.operations import files, server, systemd
 
-from helpers import deploy_quadlet, migrate_dir_to_volume, write_etc_file
+from helpers import deploy_quadlet, write_etc_file
 
 engine_uid = host.data.service_ids["runner-engine"]
 runner_gid = host.data.service_ids["forgejo-runner"]
 domain = host.data.domain_name
 image = host.data.images["forgejo-runner"]
-
-# Clean up any legacy host-native runner units before Quadlet takeover.
-legacy_units = (
-    "forgejo-runner.service",
-    "runner-engine.service",
-    "runner-engine.socket",
-    "ci.slice",
-)
-has_legacy = any(
-    host.get_fact(File, path=f"/etc/systemd/system/{u}") for u in legacy_units
-)
-if has_legacy:
-    server.shell(
-        name="Remove legacy host-native Forgejo Runner units",
-        commands=[
-            "systemctl disable --now forgejo-runner.service runner-engine.service runner-engine.socket 2>/dev/null || true",
-            "rm -f /etc/systemd/system/forgejo-runner.service /etc/systemd/system/runner-engine.service /etc/systemd/system/runner-engine.socket /etc/systemd/system/ci.slice /usr/local/bin/forgejo-runner",
-            "systemctl daemon-reload",
-        ],
-    )
 
 # Apply the CI CPU/memory resource budget directly to the runner-engine user slice.
 files.directory(
@@ -101,7 +80,8 @@ settings = {
         "enable_ipv6": False,
         "options": "--cap-drop=ALL --security-opt=no-new-privileges",
         "valid_volumes": ["ansible-nix-ci"],
-        "docker_host": "unix:///run/podman/podman.sock",
+        # Do not mount the Podman socket inside CI job containers.
+        "docker_host": "-",
         "force_pull": False,
     },
     "host": {"workdir_parent": "/tmp/forgejo-runner-work"},
@@ -125,22 +105,6 @@ Group={runner_gid}
 """,
 )
 
-if vol_changed:
-    systemd.daemon_reload(name="Reload systemd for forgejo-runner-data.volume")
-
-systemd.service(
-    name="Ensure forgejo-runner-data-volume.service is active",
-    service="forgejo-runner-data-volume.service",
-    running=True,
-)
-
-migrate_dir_to_volume(
-    "forgejo-runner-data",
-    "/var/lib/data/forgejo-runner",
-    uid=engine_uid,
-    gid=runner_gid,
-)
-
 container_changed = deploy_quadlet(
     "forgejo-runner.container",
     f"""[Unit]
@@ -158,11 +122,11 @@ Network=homelab-egress.network
 User={engine_uid}:{runner_gid}
 Volume=forgejo-runner-data.volume:/data
 Volume=/etc/forgejo-runner/config.json:/etc/forgejo-runner/config.json:ro
-Volume=/run/user/{engine_uid}/podman/podman.sock:/run/podman/podman.sock
+Volume=/run/user/{engine_uid}/podman/podman.sock:/run/user/{engine_uid}/podman/podman.sock
 
 Secret=forgejo_runner_registration_token,type=env,target=FORGEJO_RUNNER_TOKEN
 Environment=HOME=/data
-Environment=DOCKER_HOST=unix:///run/podman/podman.sock
+Environment=DOCKER_HOST=unix:///run/user/{engine_uid}/podman/podman.sock
 
 PodmanArgs=--entrypoint /bin/sh
 Exec=-eu -c 'if [ ! -s /data/.runner ]; then forgejo-runner register --no-interactive --instance https://git.{domain} --token "$FORGEJO_RUNNER_TOKEN" --name mashu-runner --config /etc/forgejo-runner/config.json; fi; exec forgejo-runner daemon --config /etc/forgejo-runner/config.json'
@@ -186,7 +150,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = has_legacy or config_changed or vol_changed or container_changed
+changed = config_changed or vol_changed or container_changed
 systemd.service(
     name="Ensure forgejo-runner.service is running",
     service="forgejo-runner.service",

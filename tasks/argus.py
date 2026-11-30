@@ -5,17 +5,10 @@ import json
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import (
-    deploy_quadlet,
-    migrate_dir_to_volume,
-    remove_nix_unit,
-    write_etc_file,
-)
+from helpers import deploy_quadlet, write_etc_file
 
 uid = host.data.service_ids["argus"]
 image = host.data.images["argus"]
-
-nix_removed = remove_nix_unit("argus.service")
 
 files.directory(
     name="Create /etc/argus directory",
@@ -129,22 +122,6 @@ Group={uid}
 """,
 )
 
-if vol_changed:
-    systemd.daemon_reload(name="Reload systemd for argus-data.volume")
-
-systemd.service(
-    name="Ensure argus-data-volume.service is active",
-    service="argus-data-volume.service",
-    running=True,
-)
-
-migrate_dir_to_volume(
-    "argus-data",
-    "/var/lib/data/argus",
-    uid=uid,
-    gid=uid,
-)
-
 container_changed = deploy_quadlet(
     "argus.container",
     f"""[Unit]
@@ -187,7 +164,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = nix_removed or config_changed or vol_changed or container_changed
+changed = config_changed or vol_changed or container_changed
 systemd.service(
     name="Ensure argus.service is running",
     service="argus.service",

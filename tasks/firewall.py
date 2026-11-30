@@ -2,7 +2,7 @@
 
 from pyinfra.operations import server, systemd
 
-from helpers import deploy_unit, remove_nix_unit, write_etc_file
+from helpers import deploy_unit, write_etc_file
 
 nft_policy = """#!/usr/sbin/nft -f
 # Own only the hostfilter table; Tailscale and Netavark own their own tables.
@@ -42,8 +42,6 @@ table inet hostfilter {
   }
 }
 """
-
-remove_nix_unit("homelab-firewall.service", include_network=False)
 
 firewall_changed = write_etc_file(
     "/etc/nftables.conf",

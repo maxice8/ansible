@@ -5,18 +5,11 @@ import json
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import (
-    deploy_quadlet,
-    migrate_dir_to_volume,
-    remove_nix_unit,
-    write_etc_file,
-)
+from helpers import deploy_quadlet, write_etc_file
 
 uid = host.data.service_ids["traefik"]
 domain = host.data.domain_name
 image = host.data.images["traefik"]
-
-nix_removed = remove_nix_unit("traefik.service")
 
 files.directory(
     name="Create /etc/traefik directory",
@@ -161,22 +154,6 @@ Group={uid}
 """,
 )
 
-if vol_changed:
-    systemd.daemon_reload(name="Reload systemd for traefik-data.volume")
-
-systemd.service(
-    name="Ensure traefik-data-volume.service is active",
-    service="traefik-data-volume.service",
-    running=True,
-)
-
-migrate_dir_to_volume(
-    "traefik-data",
-    "/var/lib/data/traefik",
-    uid=uid,
-    gid=uid,
-)
-
 container_changed = deploy_quadlet(
     "traefik.container",
     f"""[Unit]
@@ -226,9 +203,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = (
-    nix_removed or static_changed or routes_changed or vol_changed or container_changed
-)
+changed = static_changed or routes_changed or vol_changed or container_changed
 systemd.service(
     name="Ensure traefik.service is running",
     service="traefik.service",

@@ -1,8 +1,7 @@
 """Install host-side SOPS binary and sync encrypted secrets on Mashu."""
 
 from pyinfra import host
-from pyinfra.facts.files import File
-from pyinfra.operations import files, server, systemd
+from pyinfra.operations import files, systemd
 
 from helpers import deploy_unit
 
@@ -25,19 +24,6 @@ files.directory(
     group="root",
     mode="0700",
 )
-
-# Migrate existing age identity from sops-nix without overwriting an existing key.
-if not host.get_fact(File, path="/etc/sops/age/key.txt"):
-    server.shell(
-        name="Copy age key from /var/lib/sops-nix/key.txt",
-        commands=[
-            (
-                "if [ -f /var/lib/sops-nix/key.txt ]; then "
-                "install -m 0600 -o root -g root /var/lib/sops-nix/key.txt /etc/sops/age/key.txt; "
-                "else echo 'Missing /etc/sops/age/key.txt and /var/lib/sops-nix/key.txt' >&2; exit 1; fi"
-            ),
-        ],
-    )
 
 secrets_changed = files.put(
     name="Upload encrypted secrets/mashu.sops.yaml",

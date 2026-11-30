@@ -11,10 +11,7 @@ from pathlib import Path
 
 SOPS_BIN = "/usr/local/bin/sops"
 ENCRYPTED_FILE = Path("/etc/sops/mashu.sops.yaml")
-AGE_KEYS = (
-    Path("/etc/sops/age/key.txt"),
-    Path("/var/lib/sops-nix/key.txt"),
-)
+AGE_KEY = Path("/etc/sops/age/key.txt")
 SECRETS_DIR = Path("/run/homelab-secrets")
 HASH_LABEL = "io.maxice8.content-sha256"
 
@@ -39,18 +36,11 @@ PODMAN_SECRET_KEYS = (
 )
 
 
-def find_age_key() -> Path:
-    for candidate in AGE_KEYS:
-        if candidate.is_file():
-            return candidate
-    raise RuntimeError(
-        "No SOPS age key found under /etc/sops/age/key.txt or /var/lib/sops-nix/key.txt"
-    )
-
-
 def decrypt_secrets() -> dict[str, object]:
+    if not AGE_KEY.is_file():
+        raise RuntimeError(f"Missing SOPS age identity: {AGE_KEY}")
     env = os.environ.copy()
-    env["SOPS_AGE_KEY_FILE"] = str(find_age_key())
+    env["SOPS_AGE_KEY_FILE"] = str(AGE_KEY)
     result = subprocess.run(
         [SOPS_BIN, "--decrypt", "--output-type", "json", str(ENCRYPTED_FILE)],
         env=env,

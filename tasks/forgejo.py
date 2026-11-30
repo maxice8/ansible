@@ -3,12 +3,10 @@
 from pyinfra import host
 from pyinfra.operations import systemd
 
-from helpers import deploy_quadlet, migrate_dir_to_volume, remove_nix_unit
+from helpers import deploy_quadlet
 
 uid = host.data.service_ids["forgejo"]
 image = host.data.images["forgejo"]
-
-nix_removed = remove_nix_unit("forgejo.service")
 
 vol_changed = deploy_quadlet(
     "forgejo-data.volume",
@@ -19,23 +17,6 @@ Description=Persistent Forgejo repositories, database, and state
 User={uid}
 Group={uid}
 """,
-)
-
-if vol_changed:
-    systemd.daemon_reload(name="Reload systemd for forgejo-data.volume")
-
-systemd.service(
-    name="Ensure forgejo-data-volume.service is active",
-    service="forgejo-data-volume.service",
-    running=True,
-)
-
-migrate_dir_to_volume(
-    "forgejo-data",
-    "/var/lib/data/forgejo",
-    uid=uid,
-    gid=uid,
-    move=True,
 )
 
 container_changed = deploy_quadlet(
@@ -96,7 +77,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = nix_removed or vol_changed or container_changed
+changed = vol_changed or container_changed
 systemd.service(
     name="Ensure forgejo.service is running",
     service="forgejo.service",

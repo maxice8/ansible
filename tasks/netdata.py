@@ -3,19 +3,9 @@
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import (
-    deploy_quadlet,
-    deploy_unit,
-    migrate_dir_to_volume,
-    remove_nix_unit,
-    write_etc_file,
-)
+from helpers import deploy_quadlet, deploy_unit, write_etc_file
 
 image = host.data.images["netdata"]
-
-nix_removed = remove_nix_unit("netdata.service")
-remove_nix_unit("netdata-heartbeat.service", include_network=False)
-remove_nix_unit("netdata-heartbeat.timer", include_network=False)
 
 files.directory(
     name="Create /etc/netdata directory",
@@ -93,31 +83,6 @@ Description=Persistent Netdata dbengine metrics cache
 """,
 )
 
-if lib_vol_changed or cache_vol_changed:
-    systemd.daemon_reload(name="Reload systemd for netdata volumes")
-
-for vol_unit in ("netdata-lib-volume.service", "netdata-cache-volume.service"):
-    systemd.service(
-        name=f"Ensure {vol_unit} is active",
-        service=vol_unit,
-        running=True,
-    )
-
-migrate_dir_to_volume(
-    "netdata-lib",
-    "/var/lib/data/netdata/lib",
-    uid=201,
-    gid=201,
-    move=True,
-)
-migrate_dir_to_volume(
-    "netdata-cache",
-    "/var/lib/data/netdata/cache",
-    uid=201,
-    gid=201,
-    move=True,
-)
-
 container_changed = deploy_quadlet(
     "netdata.container",
     f"""[Unit]
@@ -168,8 +133,7 @@ WantedBy=multi-user.target
 )
 
 changed = (
-    nix_removed
-    or conf_changed
+    conf_changed
     or alarm_changed
     or curl_changed
     or lib_vol_changed

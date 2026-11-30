@@ -3,14 +3,10 @@
 from pyinfra import host
 from pyinfra.operations import systemd
 
-from helpers import deploy_quadlet, deploy_unit, migrate_dir_to_volume, remove_nix_unit
+from helpers import deploy_quadlet, deploy_unit
 
 uid = host.data.service_ids["syncthing"]
 image = host.data.images["syncthing"]
-
-nix_removed = remove_nix_unit("syncthing.service")
-remove_nix_unit("syncthing-heartbeat.service", include_network=False)
-remove_nix_unit("syncthing-heartbeat.timer", include_network=False)
 
 vol_changed = deploy_quadlet(
     "syncthing-data.volume",
@@ -21,23 +17,6 @@ Description=Persistent Syncthing config and synchronized folders
 User={uid}
 Group={uid}
 """,
-)
-
-if vol_changed:
-    systemd.daemon_reload(name="Reload systemd for syncthing-data.volume")
-
-systemd.service(
-    name="Ensure syncthing-data-volume.service is active",
-    service="syncthing-data-volume.service",
-    running=True,
-)
-
-migrate_dir_to_volume(
-    "syncthing-data",
-    "/var/lib/data/syncthing",
-    uid=uid,
-    gid=uid,
-    move=True,
 )
 
 container_changed = deploy_quadlet(
@@ -85,7 +64,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = nix_removed or vol_changed or container_changed
+changed = vol_changed or container_changed
 systemd.service(
     name="Ensure syncthing.service is running",
     service="syncthing.service",

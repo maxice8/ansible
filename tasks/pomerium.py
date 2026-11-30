@@ -5,18 +5,11 @@ import json
 from pyinfra import host
 from pyinfra.operations import files, systemd
 
-from helpers import (
-    deploy_quadlet,
-    migrate_dir_to_volume,
-    remove_nix_unit,
-    write_etc_file,
-)
+from helpers import deploy_quadlet, write_etc_file
 
 uid = host.data.service_ids["pomerium"]
 domain = host.data.domain_name
 image = host.data.images["pomerium"]
-
-nix_removed = remove_nix_unit("pomerium.service")
 
 files.directory(
     name="Create /etc/pomerium directory",
@@ -91,22 +84,6 @@ Group={uid}
 """,
 )
 
-if vol_changed:
-    systemd.daemon_reload(name="Reload systemd for pomerium-data.volume")
-
-systemd.service(
-    name="Ensure pomerium-data-volume.service is active",
-    service="pomerium-data-volume.service",
-    running=True,
-)
-
-migrate_dir_to_volume(
-    "pomerium-data",
-    "/var/lib/data/pomerium",
-    uid=uid,
-    gid=uid,
-)
-
 container_changed = deploy_quadlet(
     "pomerium.container",
     f"""[Unit]
@@ -149,7 +126,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = nix_removed or config_changed or vol_changed or container_changed
+changed = config_changed or vol_changed or container_changed
 systemd.service(
     name="Ensure pomerium.service is running",
     service="pomerium.service",

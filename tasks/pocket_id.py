@@ -3,13 +3,11 @@
 from pyinfra import host
 from pyinfra.operations import systemd
 
-from helpers import deploy_quadlet, migrate_dir_to_volume, remove_nix_unit
+from helpers import deploy_quadlet
 
 uid = host.data.service_ids["pocket-id"]
 domain = host.data.domain_name
 image = host.data.images["pocket-id"]
-
-nix_removed = remove_nix_unit("pocket-id.service")
 
 vol_changed = deploy_quadlet(
     "pocket-id-data.volume",
@@ -20,22 +18,6 @@ Description=Persistent Pocket ID database and uploads
 User={uid}
 Group={uid}
 """,
-)
-
-if vol_changed:
-    systemd.daemon_reload(name="Reload systemd for pocket-id-data.volume")
-
-systemd.service(
-    name="Ensure pocket-id-data-volume.service is active",
-    service="pocket-id-data-volume.service",
-    running=True,
-)
-
-migrate_dir_to_volume(
-    "pocket-id-data",
-    "/var/lib/data/pocket-id",
-    uid=uid,
-    gid=uid,
 )
 
 container_changed = deploy_quadlet(
@@ -90,7 +72,7 @@ WantedBy=multi-user.target
 """,
 )
 
-changed = nix_removed or vol_changed or container_changed
+changed = vol_changed or container_changed
 systemd.service(
     name="Ensure pocket-id.service is running",
     service="pocket-id.service",
