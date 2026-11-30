@@ -121,7 +121,7 @@ container_changed = deploy_quadlet(
     "forgejo-runner.container",
     f"""[Unit]
 Description=Forgejo Actions Runner
-After=network-online.target sops-secrets.service forgejo.service user@{engine_uid}.service homelab-ingress-network.service homelab-egress-network.service
+After=network-online.target sops-secrets.service forgejo.service user@{engine_uid}.service
 Wants=network-online.target
 Requires=sops-secrets.service user@{engine_uid}.service
 
@@ -132,6 +132,7 @@ Network=homelab-ingress.network
 Network=homelab-egress.network
 
 User={engine_uid}:{runner_gid}
+Timezone=local
 Volume=forgejo-runner-data.volume:/data
 Volume=/etc/forgejo-runner/config.json:/etc/forgejo-runner/config.json:ro
 Volume=/run/user/{engine_uid}/podman/podman.sock:/run/user/{engine_uid}/podman/podman.sock
@@ -140,19 +141,19 @@ Secret=forgejo_runner_registration_token,type=env,target=FORGEJO_RUNNER_TOKEN
 Environment=HOME=/data
 Environment=DOCKER_HOST=unix:///run/user/{engine_uid}/podman/podman.sock
 
-PodmanArgs=--entrypoint /bin/sh
+Entrypoint=/bin/sh
 Exec=-eu -c 'if [ ! -s /data/.runner ]; then forgejo-runner register --no-interactive --instance https://git.{domain} --token "$FORGEJO_RUNNER_TOKEN" --name mashu-runner --config /etc/forgejo-runner/config.json; fi; exec forgejo-runner daemon --config /etc/forgejo-runner/config.json'
+StopTimeout=5
 
 NoNewPrivileges=true
 DropCapability=ALL
 ReadOnly=true
-Tmpfs=/tmp:rw,nosuid
+Tmpfs=/tmp:rw,nosuid,size=64m
 
 [Service]
 Slice=user-{engine_uid}.slice
 Restart=on-failure
 RestartSec=5
-TimeoutStopSec=5s
 MemoryMax=1G
 TasksMax=256
 TimeoutStartSec=300

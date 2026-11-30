@@ -23,7 +23,7 @@ container_changed = deploy_quadlet(
     "forgejo.container",
     f"""[Unit]
 Description=Forgejo Git Server
-After=network-online.target sops-secrets.service homelab-ingress-network.service homelab-egress-network.service
+After=network-online.target sops-secrets.service
 Wants=network-online.target
 Requires=sops-secrets.service
 
@@ -35,6 +35,7 @@ Network=homelab-egress.network
 PublishPort=23:2222
 
 User={uid}:{uid}
+Timezone=local
 Volume=forgejo-data.volume:/var/lib/data/forgejo
 
 Secret=forgejo_app_ini,type=mount,target=/run/secrets/app.ini,uid={uid},gid={uid},mode=0400
@@ -51,23 +52,27 @@ Environment=FORGEJO__server__HTTP_PORT=3000
 Environment=FORGEJO__server__SSH_LISTEN_HOST=0.0.0.0
 Environment=FORGEJO__server__SSH_LISTEN_PORT=2222
 
-PodmanArgs=--entrypoint /bin/sh
+Entrypoint=/bin/sh
 Exec=-eu -c 'cp /run/secrets/app.ini /tmp/app.ini && chmod 0600 /tmp/app.ini && exec /usr/bin/dumb-init -- /usr/local/bin/docker-entrypoint.sh'
 
 NoNewPrivileges=true
 DropCapability=ALL
 ReadOnly=true
-Tmpfs=/tmp:rw,nosuid
-Tmpfs=/run/secrets:rw,noexec,nosuid
+Tmpfs=/tmp:rw,nosuid,size=256m
+Tmpfs=/run/secrets:rw,noexec,nosuid,size=1m
 
 HealthCmd=CMD-SHELL curl -fsS -m 2 http://127.0.0.1:3000/api/healthz > /dev/null || exit 1
 HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
+HealthStartPeriod=30s
+HealthOnFailure=kill
+Notify=healthy
 
 [Service]
 Restart=on-failure
 RestartSec=5
+MemoryHigh=768M
 MemoryMax=1G
 TasksMax=256
 TimeoutStartSec=300

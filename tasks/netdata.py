@@ -87,7 +87,7 @@ container_changed = deploy_quadlet(
     "netdata.container",
     f"""[Unit]
 Description=Netdata System Monitoring
-After=network-online.target sops-secrets.service homelab-pomerium-network.service homelab-egress-network.service
+After=network-online.target sops-secrets.service
 Wants=network-online.target
 Requires=sops-secrets.service
 
@@ -98,6 +98,7 @@ HostName=mashu
 Network=homelab-pomerium.network
 Network=homelab-egress.network
 
+Timezone=local
 Volume=netdata-lib.volume:/var/lib/netdata
 Volume=netdata-cache.volume:/var/cache/netdata
 Volume=/etc/netdata/netdata.conf:/etc/netdata/netdata.conf:ro
@@ -119,10 +120,15 @@ HealthCmd=CMD-SHELL curl -fsS http://127.0.0.1:19999/api/v1/info > /dev/null || 
 HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
+HealthStartPeriod=30s
+HealthOnFailure=kill
+Notify=healthy
 
 [Service]
 Restart=on-failure
 RestartSec=5
+CPUWeight=50
+MemoryHigh=768M
 MemoryMax=1G
 TasksMax=256
 TimeoutStartSec=300

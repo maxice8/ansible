@@ -30,7 +30,7 @@ container_changed = deploy_quadlet(
     "pingvin-share.container",
     f"""[Unit]
 Description=Pingvin Share X File Sharing
-After=network-online.target homelab-ingress-network.service
+After=network-online.target
 Wants=network-online.target
 
 [Container]
@@ -38,17 +38,21 @@ Image={image}
 ContainerName=pingvin-share
 Network=homelab-ingress.network
 
+Timezone=local
 Volume=pingvin-share-data.volume:/opt/app/backend/data
 Volume=pingvin-share-images.volume:/opt/app/frontend/public/img
 
 Environment=TRUST_PROXY=true
 
-Tmpfs=/tmp:rw,nosuid
+Tmpfs=/tmp:rw,nosuid,size=128m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1
 HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
+HealthStartPeriod=30s
+HealthOnFailure=kill
+Notify=healthy
 
 [Service]
 Restart=on-failure

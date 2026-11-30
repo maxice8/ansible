@@ -23,7 +23,7 @@ container_changed = deploy_quadlet(
     "syncthing.container",
     f"""[Unit]
 Description=Syncthing File Synchronization
-After=network-online.target homelab-pomerium-network.service homelab-egress-network.service
+After=network-online.target
 Wants=network-online.target
 
 [Container]
@@ -36,6 +36,7 @@ PublishPort=22000:22000/udp
 PublishPort=21027:21027/udp
 
 User={uid}:{uid}
+Timezone=local
 Volume=syncthing-data.volume:/var/lib/data/syncthing
 Environment=HOME=/var/lib/data/syncthing
 Environment=STNOUPGRADE=1
@@ -45,17 +46,22 @@ Exec=serve --home=/var/lib/data/syncthing/config --gui-address=0.0.0.0:8384 --no
 NoNewPrivileges=true
 DropCapability=ALL
 ReadOnly=true
-Tmpfs=/tmp:rw,noexec,nosuid
+Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:8384/rest/noauth/health > /dev/null || exit 1
 HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
+HealthStartPeriod=20s
+HealthOnFailure=kill
+Notify=healthy
 
 [Service]
 Restart=on-failure
 RestartSec=5
+MemoryHigh=1536M
 MemoryMax=2G
+IOWeight=50
 TasksMax=256
 TimeoutStartSec=300
 

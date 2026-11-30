@@ -81,7 +81,7 @@ container_changed = deploy_quadlet(
     "pomerium.container",
     f"""[Unit]
 Description=Pomerium Identity-Aware Proxy
-After=network-online.target sops-secrets.service homelab-ingress-network.service homelab-pomerium-network.service homelab-egress-network.service
+After=network-online.target sops-secrets.service
 Wants=network-online.target
 Requires=sops-secrets.service
 
@@ -91,9 +91,9 @@ ContainerName=pomerium
 Network=homelab-ingress.network
 Network=homelab-pomerium.network
 Network=homelab-egress.network
-AddHost=host.containers.internal:host-gateway
 
 User={uid}:{uid}
+Timezone=local
 Volume=pomerium-data.volume:/var/lib/data/pomerium
 Volume=/etc/pomerium/config.yaml:/pomerium/config.yaml:ro
 
@@ -105,7 +105,7 @@ Environment=GOMAXPROCS=2
 
 NoNewPrivileges=true
 DropCapability=ALL
-Tmpfs=/tmp:rw,nosuid
+Tmpfs=/tmp:rw,nosuid,size=64m
 
 [Service]
 Restart=on-failure

@@ -157,7 +157,7 @@ container_changed = deploy_quadlet(
     "traefik.container",
     f"""[Unit]
 Description=Traefik Reverse Proxy
-After=network-online.target sops-secrets.service homelab-ingress-network.service homelab-egress-network.service
+After=network-online.target sops-secrets.service
 Wants=network-online.target
 Requires=sops-secrets.service
 
@@ -171,6 +171,7 @@ PublishPort=443:443/tcp
 PublishPort=127.0.0.1:9080:9080/tcp
 
 User={uid}:{uid}
+Timezone=local
 Volume=traefik-data.volume:/var/lib/data/traefik
 Volume=/etc/traefik/traefik.yaml:/etc/traefik/traefik.yaml:ro
 Volume=/etc/traefik/routes.yaml:/etc/traefik/routes.yaml:ro
@@ -183,12 +184,15 @@ NoNewPrivileges=true
 DropCapability=ALL
 AddCapability=NET_BIND_SERVICE
 ReadOnly=true
-Tmpfs=/tmp:rw,noexec,nosuid
+Tmpfs=/tmp:rw,noexec,nosuid,size=32m
 
 HealthCmd=CMD-SHELL traefik healthcheck --ping --entrypoints.health.address=:9080 || exit 1
 HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
+HealthStartPeriod=15s
+HealthOnFailure=kill
+Notify=healthy
 
 [Service]
 Restart=on-failure

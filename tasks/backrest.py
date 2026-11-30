@@ -29,7 +29,7 @@ container_changed = deploy_quadlet(
     "backrest.container",
     f"""[Unit]
 Description=Backrest Backup Service
-After=network-online.target sops-secrets.service homelab-pomerium-network.service homelab-egress-network.service
+After=network-online.target sops-secrets.service
 Wants=network-online.target
 Requires=sops-secrets.service
 
@@ -39,6 +39,7 @@ ContainerName=backrest
 Network=homelab-pomerium.network
 Network=homelab-egress.network
 
+Timezone=local
 Volume=backrest-data.volume:/var/lib/data/backrest
 Volume=backrest-cache.volume:/var/cache/backrest
 Volume=/var/lib/containers/storage/volumes:/var/lib/containers/storage/volumes:ro
@@ -53,15 +54,24 @@ Environment=BACKREST_DATA=/var/lib/data/backrest
 Environment=BACKREST_PORT=0.0.0.0:9898
 Environment=RESTIC_PASSWORD_FILE=/run/secrets/repository-password
 Environment=XDG_CACHE_HOME=/var/cache/backrest
-Environment=TZ=America/Sao_Paulo
 
 NoNewPrivileges=true
 DropCapability=ALL
 AddCapability=DAC_READ_SEARCH
 
+HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:9898/ > /dev/null || exit 1
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=20s
+HealthOnFailure=kill
+Notify=healthy
+
 [Service]
 Restart=on-failure
 RestartSec=5
+CPUWeight=50
+IOWeight=50
 MemoryMax=512M
 TasksMax=256
 TimeoutStartSec=300

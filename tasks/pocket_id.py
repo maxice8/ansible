@@ -24,7 +24,7 @@ container_changed = deploy_quadlet(
     "pocket-id.container",
     f"""[Unit]
 Description=Pocket ID (OIDC Provider)
-After=network-online.target sops-secrets.service homelab-ingress-network.service homelab-egress-network.service
+After=network-online.target sops-secrets.service
 Wants=network-online.target
 Requires=sops-secrets.service
 
@@ -35,6 +35,7 @@ Network=homelab-ingress.network
 Network=homelab-egress.network
 
 User={uid}:{uid}
+Timezone=local
 Volume=pocket-id-data.volume:/app/data
 
 Secret=pocket_id_encryption_key,type=env,target=ENCRYPTION_KEY
@@ -53,12 +54,15 @@ Environment=ANALYTICS_DISABLED=true
 NoNewPrivileges=true
 DropCapability=ALL
 ReadOnly=true
-Tmpfs=/tmp:rw,noexec,nosuid
+Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 
 HealthCmd=/app/pocket-id healthcheck
 HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
+HealthStartPeriod=20s
+HealthOnFailure=kill
+Notify=healthy
 
 [Service]
 Restart=on-failure
