@@ -43,10 +43,10 @@ Volume=diun-data.volume:/data
 Volume=/run/podman/podman.sock:/var/run/docker.sock:ro
 
 Secret=diun_discord_webhook_url,type=env,target=DIUN_NOTIF_DISCORD_WEBHOOKURL
-Environment=DIUN_WATCH_SCHEDULE=0 6 * * *
+Environment="DIUN_WATCH_SCHEDULE=0 6 * * *"
 Environment=DIUN_PROVIDERS_DOCKER=true
 Environment=DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
-Environment=DIUN_DEFAULTS_WATCHREPO=false
+Environment=DIUN_DEFAULTS_WATCHMODE=tag
 
 NoNewPrivileges=true
 DropCapability=ALL
