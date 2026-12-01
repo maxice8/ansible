@@ -17,7 +17,7 @@ IMAGES = {
     "pomerium": "docker.io/pomerium/pomerium:v0.34.2",
     "pocket-id": "ghcr.io/pocket-id/pocket-id:v2",
     "forgejo": "codeberg.org/forgejo/forgejo:17.0.1-rootless",
-    "syncthing": "docker.io/syncthing/syncthing:2.0",
+    "syncthing": "docker.io/syncthing/syncthing:2.1",
     "pingvin-share": "ghcr.io/smp46/pingvin-share-x:v2.1.1",
     "backrest": "ghcr.io/garethgeorge/backrest:v1.14.1",
     "netdata": "docker.io/netdata/netdata:stable",
