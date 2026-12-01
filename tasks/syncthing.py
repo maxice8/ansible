@@ -46,6 +46,7 @@ Exec=serve --home=/var/lib/data/syncthing/config --gui-address=0.0.0.0:8384 --no
 
 NoNewPrivileges=true
 DropCapability=ALL
+PodmanArgs=--security-opt=apparmor=unconfined
 ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 
