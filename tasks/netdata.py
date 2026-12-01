@@ -96,6 +96,7 @@ AddCapability=SETGID
 AddCapability=SETUID
 AddCapability=SYS_PTRACE
 AddCapability=SYS_ADMIN
+PodmanArgs=--security-opt=apparmor=unconfined
 
 HealthCmd=CMD-SHELL curl -fsS http://127.0.0.1:19999/api/v1/info > /dev/null || exit 1
 HealthInterval=30s
