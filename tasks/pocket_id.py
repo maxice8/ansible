@@ -55,6 +55,7 @@ Environment=ANALYTICS_DISABLED=true
 
 NoNewPrivileges=true
 DropCapability=ALL
+PodmanArgs=--security-opt=apparmor=unconfined
 ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 

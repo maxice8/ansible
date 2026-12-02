@@ -72,6 +72,7 @@ Environment=FORGEJO__service__NO_REPLY_ADDRESS=noreply.git.{domain}
 
 NoNewPrivileges=true
 DropCapability=ALL
+PodmanArgs=--security-opt=apparmor=unconfined
 ReadOnly=true
 Tmpfs=/tmp:rw,nosuid,size=256m
 

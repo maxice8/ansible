@@ -185,6 +185,7 @@ Exec=--configFile=/etc/traefik/traefik.yaml
 NoNewPrivileges=true
 DropCapability=ALL
 AddCapability=NET_BIND_SERVICE
+PodmanArgs=--security-opt=apparmor=unconfined
 ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=32m
 
