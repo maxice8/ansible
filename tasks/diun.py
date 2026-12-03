@@ -1,4 +1,4 @@
-"""Deploy Diun as a Podman Quadlet for daily Discord image update notifications."""
+"""Deploy Diun as a Podman Quadlet for Discord image update notifications."""
 
 from pyinfra import host
 from pyinfra.operations import systemd
@@ -36,6 +36,7 @@ Requires=podman.socket
 [Container]
 Image={image}
 ContainerName=diun
+HostName=mashu
 Network=homelab-egress.network
 
 Timezone=America/Sao_Paulo
@@ -43,7 +44,7 @@ Volume=diun-data.volume:/data
 Volume=/run/podman/podman.sock:/var/run/docker.sock:ro
 
 Secret=diun_discord_webhook_url,type=env,target=DIUN_NOTIF_DISCORD_WEBHOOKURL
-Environment="DIUN_WATCH_SCHEDULE=0 6 * * *"
+Environment="DIUN_WATCH_SCHEDULE=0 */6 * * *"
 Environment=DIUN_PROVIDERS_DOCKER=true
 Environment=DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
 Environment=DIUN_DEFAULTS_WATCHMODE=tag
