@@ -165,6 +165,8 @@ Wants=network-online.target
 [Container]
 Image={image}
 ContainerName=traefik
+Label=diun.watch_mode=all
+Label=diun.include_tags=^v[0-9]+[.][0-9]+$
 Network=homelab-ingress.network
 Network=homelab-egress.network
 PublishPort=80:80/tcp

@@ -36,6 +36,8 @@ Wants=network-online.target
 [Container]
 Image={image}
 ContainerName=pingvin-share
+Label=diun.watch_mode=all
+Label=diun.include_tags=^v[0-9]+[.][0-9]+$
 Network=homelab-ingress.network
 
 UserNS=auto

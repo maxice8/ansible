@@ -29,6 +29,8 @@ Wants=network-online.target
 [Container]
 Image={image}
 ContainerName=syncthing
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+$
 Network=homelab-pomerium.network
 Network=homelab-egress.network
 PublishPort=22000:22000/tcp

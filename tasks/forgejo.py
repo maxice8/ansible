@@ -38,6 +38,8 @@ Wants=network-online.target
 [Container]
 Image={image}
 ContainerName=forgejo
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+-rootless$
 Network=homelab-ingress.network
 Network=homelab-egress.network
 PublishPort=23:2222

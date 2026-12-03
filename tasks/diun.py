@@ -47,6 +47,11 @@ Environment="DIUN_WATCH_SCHEDULE=0 6 * * *"
 Environment=DIUN_PROVIDERS_DOCKER=true
 Environment=DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
 Environment=DIUN_DEFAULTS_WATCHMODE=tag
+Environment=DIUN_DEFAULTS_SORTTAGS=semver
+Environment=DIUN_DEFAULTS_MAXTAGS=2
+
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+$
 
 NoNewPrivileges=true
 DropCapability=ALL

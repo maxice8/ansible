@@ -32,6 +32,8 @@ Wants=network-online.target
 [Container]
 Image={image}
 ContainerName=pocket-id
+Label=diun.watch_mode=all
+Label=diun.include_tags=^v[0-9]+$
 Network=homelab-ingress.network
 Network=homelab-egress.network
 

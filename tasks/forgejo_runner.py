@@ -147,6 +147,8 @@ Requires=user@{engine_uid}.service
 [Container]
 Image={image}
 ContainerName=forgejo-runner
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+$
 Network=homelab-egress.network
 
 User={engine_uid}:{runner_gid}
