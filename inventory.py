@@ -13,7 +13,7 @@ SERVICE_IDS = {
 }
 
 IMAGES = {
-    "traefik": "docker.io/library/traefik:v3.7",
+    "traefik": "docker.io/library/traefik:v3.8",
     "pomerium": "docker.io/pomerium/pomerium:v0.34",
     "pocket-id": "ghcr.io/pocket-id/pocket-id:v2",
     "forgejo": "codeberg.org/forgejo/forgejo:17.0-rootless",
