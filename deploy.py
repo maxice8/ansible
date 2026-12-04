@@ -6,20 +6,10 @@ from pyinfra import host, local
 from pyinfra.operations import server
 
 AVAILABLE_TASKS = (
-    "host_policy",
-    "podman",
-    "firewall",
-    "tailscale",
-    "pocket_id",
-    "forgejo",
-    "syncthing",
-    "diun",
-    "pingvin_share",
-    "backrest",
-    "netdata",
-    "forgejo_runner",
-    "pomerium",
-    "traefik",
+    "bootstrap",
+    "secrets",
+    "extensions",
+    "runtime",
 )
 
 only_tasks_env = os.environ.get("TASKS")
