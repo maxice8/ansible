@@ -20,7 +20,7 @@
     "network": "",
     "privileged": false,
     "enable_ipv6": false,
-    "options": "--cap-drop=ALL --security-opt=no-new-privileges",
+    "options": "--cap-drop=ALL --security-opt=no-new-privileges --security-opt=label=disable",
     "valid_volumes": [
       "/run/user/{{ host.data.service_ids['runner-engine'] }}/podman/podman.sock"
     ],

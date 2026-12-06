@@ -15,7 +15,6 @@ jobs:
     # Checkout actions need Node; Alpine avoids Podman's absolute-symlink copy bug.
     container:
       image: node:20-alpine
-      options: --security-opt=label=disable
       volumes:
         - /run/user/5009/podman/podman.sock:/var/run/docker.sock
     steps:
