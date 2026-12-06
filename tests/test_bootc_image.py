@@ -63,11 +63,12 @@ class BootcAndTasksTests(unittest.TestCase):
             keep_trailing_newline=True,
         )
         host = SimpleNamespace(
+            name="mashu",
             data=SimpleNamespace(
                 images=IMAGES,
                 service_ids=SERVICE_IDS,
                 domain_name="maxice8.com",
-            )
+            ),
         )
 
         for template_path in sorted((REPO_ROOT / "tasks").glob("*/files/*.j2")):
