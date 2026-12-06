@@ -1,4 +1,4 @@
-name: Infrastructure Checks
+name: Quality Assurance
 on:
   push:
     branches: ["master"]
@@ -7,6 +7,7 @@ on:
 
 jobs:
   lint:
+    name: Lint and Format
     runs-on: alpine
     container:
       image: node:20-alpine
@@ -34,3 +35,22 @@ jobs:
 
       - name: Validate component update mappings
         run: python3 scripts/update_component.py --check
+
+  test:
+    name: Unit Tests
+    runs-on: alpine
+    container:
+      image: node:20-alpine
+    steps:
+      - name: Install test dependencies
+        shell: sh
+        run: apk add --no-cache git make python3 py3-jinja2 py3-yaml
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run unit tests
+        shell: sh
+        run: make test
