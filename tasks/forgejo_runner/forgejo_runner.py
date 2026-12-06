@@ -20,8 +20,8 @@ linger_ready = host.get_fact(
     Command,
     command=(
         "if [ -f /var/lib/systemd/linger/runner-engine ] && "
-        "systemctl --machine=runner-engine@.host --user is-enabled podman.socket >/dev/null 2>&1 && "
-        "systemctl --machine=runner-engine@.host --user is-active podman.socket >/dev/null 2>&1; "
+        f"runuser -u runner-engine -- env XDG_RUNTIME_DIR=/run/user/{engine_uid} systemctl --user is-enabled podman.socket >/dev/null 2>&1 && "
+        f"runuser -u runner-engine -- env XDG_RUNTIME_DIR=/run/user/{engine_uid} systemctl --user is-active podman.socket >/dev/null 2>&1; "
         "then printf ready; else printf pending; fi"
     ),
 )
@@ -32,7 +32,7 @@ if linger_ready != "ready":
         commands=[
             "loginctl enable-linger runner-engine",
             f"systemctl start user@{engine_uid}.service",
-            "systemctl --machine=runner-engine@.host --user enable --now podman.socket",
+            f"runuser -u runner-engine -- env XDG_RUNTIME_DIR=/run/user/{engine_uid} systemctl --user enable --now podman.socket",
         ],
     )
 
