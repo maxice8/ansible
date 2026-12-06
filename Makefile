@@ -3,9 +3,7 @@ SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
 PYTHON ?= python3
-HOST ?= mashu
 ARCH ?= arm64
-IMAGE_TAG ?= git.maxice8.com/max/$(HOST):latest
 DRY_RUN_FLAG = $(if $(filter 1 true yes,$(dry_run)),--dry-run)
 
 ifeq ($(firstword $(MAKECMDGOALS)),update)
@@ -14,21 +12,21 @@ $(error Usage: make update <service> <version> [dry_run=1])
 endif
 service := $(word 2,$(MAKECMDGOALS))
 version := $(word 3,$(MAKECMDGOALS))
-ifneq ($(filter help list check-updates update secret lint test build-image deploy bootc-upgrade bootstrap,$(service) $(version)),)
+ifneq ($(filter help list check-updates update secret lint test build deploy bootc-upgrade bootstrap,$(service) $(version)),)
 $(error Service and version must not be Make command names)
 endif
 .PHONY: $(service) $(version)
 $(service) $(version): ; @:
 endif
 
-.PHONY: help list check-updates update secret lint test build-image deploy bootc-upgrade bootstrap
+.PHONY: help list check-updates update secret lint test build deploy bootc-upgrade bootstrap
 
 help:
 	@printf '%s\n' \
 		'Mashu Fedora bootc + Pyinfra + Podman Quadlets helpers' \
-		'  make build-image [HOST=mashu]      Build $(IMAGE_TAG) ($(ARCH)) from rootfs/$(HOST)' \
+		'  make build HOST=<host>             Build git.maxice8.com/max/<host>:latest ($(ARCH)) from rootfs/<host>' \
 		'  make deploy                        Deploy Quadlets, secrets, and firewall rules' \
-		'  make bootc-upgrade [HOST=mashu]    Run bootc upgrade on $(HOST)' \
+		'  make bootc-upgrade [HOST=mashu]    Run bootc upgrade on host (default: mashu)' \
 		'  make bootstrap                     Show pristine host bootc bootstrap usage' \
 		'  make update <service> <version>    Update a pinned version and commit' \
 		'    Add dry_run=1 to preview without writing.' \
@@ -43,14 +41,16 @@ help:
 list:
 	@$(PYTHON) scripts/update_component.py --list
 
-build-image:
-	@podman build --platform linux/$(ARCH) --build-arg HOST=$(HOST) -t "$(IMAGE_TAG)" -f Containerfile .
+build:
+	@if [ -z "$(HOST)" ]; then echo "Usage: make build HOST=<host>" >&2; exit 2; fi
+	@if [ ! -d "rootfs/$(HOST)" ]; then echo "Unknown HOST: rootfs/$(HOST) not found" >&2; exit 2; fi
+	@podman build --platform linux/$(ARCH) --build-arg HOST="$(HOST)" -t "$(if $(IMAGE_TAG),$(IMAGE_TAG),git.maxice8.com/max/$(HOST):latest)" -f Containerfile .
 
 deploy:
 	@pyinfra --sudo inventory.py deploy.py
 
 bootc-upgrade:
-	@ssh $(HOST) sudo bootc upgrade
+	@ssh "$(or $(HOST),mashu)" sudo bootc upgrade
 
 bootstrap:
 	@./scripts/bootstrap_bootc.sh --help
