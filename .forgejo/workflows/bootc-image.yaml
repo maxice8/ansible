@@ -48,4 +48,4 @@ jobs:
             .
           docker push "${IMAGE}:${COMMIT_SHA}"
           docker push "${IMAGE}:latest"
-          docker system prune -af --filter "until=168h"
+          docker image prune -af --filter "until=168h"
