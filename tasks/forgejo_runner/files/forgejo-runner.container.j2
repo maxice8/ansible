@@ -25,6 +25,7 @@ Entrypoint=/bin/sh
 Exec=-eu -c 'if [ ! -s /data/.runner ]; then forgejo-runner register --no-interactive --instance https://git.{{ host.data.domain_name }} --token "$FORGEJO_RUNNER_TOKEN" --name mashu-runner --config /etc/forgejo-runner/config.json; fi; exec forgejo-runner daemon --config /etc/forgejo-runner/config.json'
 StopTimeout=5
 
+SecurityLabelDisable=true
 NoNewPrivileges=true
 DropCapability=ALL
 ReadOnly=true
