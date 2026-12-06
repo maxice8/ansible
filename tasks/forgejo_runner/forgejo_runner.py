@@ -2,39 +2,11 @@
 
 from pathlib import Path
 
-from pyinfra import host
-from pyinfra.facts.server import Command
-from pyinfra.operations import files, server, systemd
+from pyinfra.operations import files, systemd
 
-from helpers import (
-    deploy_file,
-    deploy_quadlet,
-    sync_podman_secret,
-)
+from helpers import deploy_file, deploy_quadlet, sync_podman_secret
 
 FILES = Path(__file__).resolve().parent / "files"
-
-engine_uid = host.data.service_ids["runner-engine"]
-
-linger_ready = host.get_fact(
-    Command,
-    command=(
-        "if [ -f /var/lib/systemd/linger/runner-engine ] && "
-        f"runuser -u runner-engine -- env XDG_RUNTIME_DIR=/run/user/{engine_uid} systemctl --user is-enabled podman.socket >/dev/null 2>&1 && "
-        f"runuser -u runner-engine -- env XDG_RUNTIME_DIR=/run/user/{engine_uid} systemctl --user is-active podman.socket >/dev/null 2>&1; "
-        "then printf ready; else printf pending; fi"
-    ),
-)
-
-if linger_ready != "ready":
-    server.shell(
-        name="Enable lingered rootless podman.socket for runner-engine",
-        commands=[
-            "loginctl enable-linger runner-engine",
-            f"systemctl start user@{engine_uid}.service",
-            f"runuser -u runner-engine -- env XDG_RUNTIME_DIR=/run/user/{engine_uid} systemctl --user enable --now podman.socket",
-        ],
-    )
 
 files.directory(
     name="Create /etc/forgejo-runner directory",

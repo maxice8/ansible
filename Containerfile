@@ -19,4 +19,5 @@ RUN chmod 0440 /etc/sudoers.d/* && \
     chmod 0644 /etc/ssh/authorized_keys/* && \
     chmod 0600 /etc/NetworkManager/system-connections/*.nmconnection \
                /usr/share/homelab/nftables.conf && \
-    systemctl enable nftables.service tailscaled.service podman.socket
+    systemctl enable nftables.service tailscaled.service podman.socket podman-system-prune.timer && \
+    systemctl --global enable podman.socket
