@@ -15,6 +15,7 @@ jobs:
     # Checkout actions need Node; Alpine avoids Podman's absolute-symlink copy bug.
     container:
       image: node:20-alpine
+      options: --security-opt=label=disable
       volumes:
         - /run/user/5009/podman/podman.sock:/var/run/docker.sock
     steps:
@@ -40,6 +41,7 @@ jobs:
           trap 'docker logout git.maxice8.com >/dev/null 2>&1 || true' EXIT
           printf '%s' "$REGISTRY_TOKEN" | docker login git.maxice8.com -u "$REGISTRY_USER" --password-stdin
           docker build \
+            --pull \
             --build-arg HOST=mashu \
             -f Containerfile \
             -t "${IMAGE}:latest" \
