@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent Forgejo repositories, database, and state
+
+[Volume]
+User={{ host.data.service_ids["forgejo"] }}
+Group={{ host.data.service_ids["forgejo"] }}

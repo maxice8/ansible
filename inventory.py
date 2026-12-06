@@ -30,7 +30,7 @@ servers = [
         "mashu",
         {
             "ssh_hostname": os.environ.get("MASHU_HOST", "mashu"),
-            "ssh_user": "ubuntu",
+            "ssh_user": "max",
             "domain_name": "maxice8.com",
             "service_ids": SERVICE_IDS,
             "images": IMAGES,

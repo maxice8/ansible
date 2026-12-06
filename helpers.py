@@ -1,4 +1,4 @@
-"""Shared Pyinfra helpers for Podman Quadlets, systemd units, SOPS secrets, and host config."""
+"""Shared Pyinfra helpers for Podman Quadlets, systemd units, nftables drop-ins, and SOPS secrets."""
 
 import functools
 import hashlib
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from pyinfra import host
 from pyinfra.facts.server import Command
-from pyinfra.operations import files, server
+from pyinfra.operations import files, server, systemd
 
 REPO_ROOT = Path(__file__).resolve().parent
 SOPS_SECRETS_FILE = REPO_ROOT / "secrets/mashu.sops.yaml"
@@ -89,13 +89,6 @@ def sync_podman_secret(name: str, *, multiline: bool = False) -> bool:
 def deploy_host_secret(name: str, *, multiline: bool = False) -> bool:
     """Write one persistent root-only secret file to /etc/homelab-secrets."""
     value = get_sops_secret(name, multiline=multiline)
-    files.directory(
-        name="Ensure /etc/homelab-secrets directory",
-        path="/etc/homelab-secrets",
-        user="root",
-        group="root",
-        mode="0700",
-    )
     return files.put(
         name=f"Deploy host secret {name}",
         src=io.StringIO(value),
@@ -106,17 +99,27 @@ def deploy_host_secret(name: str, *, multiline: bool = False) -> bool:
     ).changed
 
 
-def write_etc_file(
+def deploy_file(
+    src: Path | str,
     dest: str,
-    content: str,
     *,
     name: str,
     mode: str = "0644",
 ) -> bool:
-    """Write a root-owned configuration file."""
+    """Deploy a static file or Jinja2 template as a root-owned configuration file."""
+    path = Path(src).resolve()
+    if path.suffix == ".j2":
+        return files.template(
+            name=name,
+            src=str(path),
+            dest=dest,
+            user="root",
+            group="root",
+            mode=mode,
+        ).changed
     return files.put(
         name=name,
-        src=io.StringIO(content.strip() + "\n"),
+        src=str(path),
         dest=dest,
         user="root",
         group="root",
@@ -124,39 +127,50 @@ def write_etc_file(
     ).changed
 
 
-def deploy_quadlet(filename: str, content: str) -> bool:
-    """Write a Podman Quadlet file to /etc/containers/systemd."""
-    return files.put(
+def _target_name(src: Path | str) -> str:
+    return Path(src).name.removesuffix(".j2")
+
+
+def deploy_quadlet(src: Path | str) -> bool:
+    """Deploy a Podman Quadlet file or template to /etc/containers/systemd."""
+    filename = _target_name(src)
+    return deploy_file(
+        src,
+        f"/etc/containers/systemd/{filename}",
         name=f"Deploy Quadlet {filename}",
-        src=io.StringIO(content.strip() + "\n"),
-        dest=f"/etc/containers/systemd/{filename}",
-        user="root",
-        group="root",
         mode="0600",
-    ).changed
+    )
 
 
-def deploy_unit(filename: str, content: str) -> bool:
-    """Write a systemd unit file to /etc/systemd/system."""
-    return write_etc_file(
+def deploy_unit(src: Path | str) -> bool:
+    """Deploy a systemd unit file or template to /etc/systemd/system."""
+    filename = _target_name(src)
+    return deploy_file(
+        src,
         f"/etc/systemd/system/{filename}",
-        content,
         name=f"Deploy systemd unit {filename}",
         mode="0644",
     )
 
 
-def apply_sysusers(name: str, content: str) -> bool:
-    """Write and immediately apply a systemd-sysusers config."""
-    changed = write_etc_file(
-        f"/etc/sysusers.d/{name}.conf",
-        content,
-        name=f"Configure sysusers {name}",
-        mode="0644",
+def deploy_nftables_dropin(src: Path | str) -> bool:
+    """Deploy an nftables drop-in to /etc/nftables.d, validate, and reload."""
+    filename = _target_name(src)
+    changed = deploy_file(
+        src,
+        f"/etc/nftables.d/{filename}",
+        name=f"Deploy nftables drop-in {filename}",
+        mode="0600",
     )
     if changed:
         server.shell(
-            name=f"Apply sysusers {name}",
-            commands=[f"systemd-sysusers /etc/sysusers.d/{name}.conf"],
+            name=f"Validate nftables policy for {filename}",
+            commands=["/usr/sbin/nft --check -f /usr/share/homelab/nftables.conf"],
+        )
+        systemd.service(
+            name=f"Reload nftables for {filename}",
+            service="nftables.service",
+            running=True,
+            reloaded=True,
         )
     return changed

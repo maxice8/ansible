@@ -1,0 +1,50 @@
+[Unit]
+Description=Traefik Reverse Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image={{ host.data.images["traefik"] }}
+ContainerName=traefik
+Label=diun.watch_mode=all
+Label=diun.include_tags=^v[0-9]+[.][0-9]+$
+Network=homelab-ingress.network
+Network=homelab-egress.network
+PublishPort=80:80/tcp
+PublishPort=443:443/tcp
+PublishPort=127.0.0.1:9080:9080/tcp
+
+User={{ host.data.service_ids["traefik"] }}:{{ host.data.service_ids["traefik"] }}
+UserNS=auto:size=6000
+Timezone=local
+Volume=traefik-data.volume:/var/lib/data/traefik:idmap
+Volume=/etc/traefik/traefik.yaml:/etc/traefik/traefik.yaml:ro
+Volume=/etc/traefik/routes.yaml:/etc/traefik/routes.yaml:ro
+
+Secret=cloudflare_dns_api_token,type=env,target=CF_DNS_API_TOKEN
+
+Exec=--configFile=/etc/traefik/traefik.yaml
+
+NoNewPrivileges=true
+DropCapability=ALL
+AddCapability=NET_BIND_SERVICE
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=32m
+
+HealthCmd=CMD-SHELL traefik healthcheck --ping --entrypoints.health.address=:9080 || exit 1
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=15s
+HealthOnFailure=kill
+Notify=healthy
+
+[Service]
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+TasksMax=128
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

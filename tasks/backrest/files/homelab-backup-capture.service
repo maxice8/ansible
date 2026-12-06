@@ -1,0 +1,9 @@
+[Unit]
+Description=Capture consistent database snapshots from Podman Quadlet volumes
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/systemctl stop syncthing.service
+ExecStart=/usr/bin/python3 /usr/local/sbin/backup-capture
+ExecStopPost=/usr/bin/systemctl start syncthing.service
+TimeoutStartSec=5min

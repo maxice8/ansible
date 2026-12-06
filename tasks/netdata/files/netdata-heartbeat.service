@@ -1,0 +1,11 @@
+[Unit]
+Description=Send Netdata uptime heartbeat
+After=netdata.service
+Requires=netdata.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/podman healthcheck run netdata
+ExecStart=/bin/sh -eu -c '/usr/bin/curl -fsS --max-time 10 --output /dev/null --proto "=https" --variable "heartbeat@$CREDENTIALS_DIRECTORY/url" --expand-url "{{heartbeat:trim}}"'
+LoadCredential=url:/etc/homelab-secrets/netdata_heartbeat_url
+TimeoutStartSec=30

@@ -1,0 +1,31 @@
+{% set domain = host.data.domain_name %}
+{% set backends = [
+    ("git." ~ domain, "http://forgejo:3000"),
+    ("id." ~ domain, "http://pocket-id:1411"),
+    ("share.mashu." ~ domain, "http://pingvin-share:3000"),
+    ("pomerium." ~ domain, "http://pomerium:8080"),
+    ("backrest.mashu." ~ domain, "http://pomerium:8080"),
+    ("netdata.mashu." ~ domain, "http://pomerium:8080"),
+    ("syncthing.mashu." ~ domain, "http://pomerium:8080"),
+] %}
+http:
+  routers:
+{% for hostname, _ in backends %}
+    "{{ hostname }}":
+      rule: "Host(`{{ hostname }}`)"
+      entryPoints:
+        - websecure
+      service: "{{ hostname }}"
+{% endfor %}
+  services:
+{% for hostname, upstream in backends %}
+    "{{ hostname }}":
+      loadBalancer:
+        servers:
+          - url: "{{ upstream }}"
+{% endfor %}
+
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12

@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent Pomerium databroker state
+
+[Volume]
+User={{ host.data.service_ids["pomerium"] }}
+Group={{ host.data.service_ids["pomerium"] }}

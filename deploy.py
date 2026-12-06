@@ -2,13 +2,10 @@
 
 import os
 
-from pyinfra import host, local
-from pyinfra.operations import server
+from pyinfra import local
 
 AVAILABLE_TASKS = (
-    "host_policy",
     "podman",
-    "firewall",
     "tailscale",
     "pocket_id",
     "forgejo",
@@ -37,20 +34,11 @@ if targeted_tasks is not None:
             f"Available tasks: {', '.join(AVAILABLE_TASKS)}"
         )
 
+selected_tasks = (
+    [task for task in AVAILABLE_TASKS if task in targeted_tasks]
+    if targeted_tasks is not None
+    else list(AVAILABLE_TASKS)
+)
 
-def should_run(task_name: str) -> bool:
-    """Return True when the task is selected for this deployment."""
-    if targeted_tasks is None:
-        return True
-    return task_name in targeted_tasks
-
-
-if targeted_tasks is None:
-    server.hostname(
-        name="Set the Mashu host name",
-        hostname=host.name,
-    )
-
-for task in AVAILABLE_TASKS:
-    if should_run(task):
-        local.include(f"tasks/{task}.py")
+for task in selected_tasks:
+    local.include(f"tasks/{task}/{task}.py")

@@ -1,0 +1,8 @@
+[Unit]
+Description=Internal network between Pomerium and protected apps
+
+[Network]
+NetworkName=homelab-pomerium
+Internal=true
+IPv6=true
+Options=isolate=strict

@@ -1,0 +1,4 @@
+[Unit]
+Description=Persistent Backrest configuration and oplog database
+
+[Volume]

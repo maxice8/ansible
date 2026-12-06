@@ -1,0 +1,42 @@
+[Unit]
+Description=Forgejo Actions Runner
+After=network-online.target forgejo.service user@{{ host.data.service_ids["runner-engine"] }}.service
+Wants=network-online.target
+Requires=user@{{ host.data.service_ids["runner-engine"] }}.service
+
+[Container]
+Image={{ host.data.images["forgejo-runner"] }}
+ContainerName=forgejo-runner
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+$
+Network=homelab-egress.network
+
+User={{ host.data.service_ids["runner-engine"] }}:{{ host.data.service_ids["forgejo-runner"] }}
+Timezone=local
+Volume=forgejo-runner-data.volume:/data
+Volume=/etc/forgejo-runner/config.json:/etc/forgejo-runner/config.json:ro
+Volume=/run/user/{{ host.data.service_ids["runner-engine"] }}/podman/podman.sock:/run/user/{{ host.data.service_ids["runner-engine"] }}/podman/podman.sock
+
+Secret=forgejo_runner_registration_token,type=env,target=FORGEJO_RUNNER_TOKEN
+Environment=HOME=/data
+Environment=DOCKER_HOST=unix:///run/user/{{ host.data.service_ids["runner-engine"] }}/podman/podman.sock
+
+Entrypoint=/bin/sh
+Exec=-eu -c 'if [ ! -s /data/.runner ]; then forgejo-runner register --no-interactive --instance https://git.{{ host.data.domain_name }} --token "$FORGEJO_RUNNER_TOKEN" --name mashu-runner --config /etc/forgejo-runner/config.json; fi; exec forgejo-runner daemon --config /etc/forgejo-runner/config.json'
+StopTimeout=5
+
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Tmpfs=/tmp:rw,nosuid,size=64m
+
+[Service]
+Slice=user-{{ host.data.service_ids["runner-engine"] }}.slice
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+TasksMax=256
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
