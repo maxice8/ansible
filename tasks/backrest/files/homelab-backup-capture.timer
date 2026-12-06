@@ -2,7 +2,7 @@
 Description=Run consistent database backup capture daily before Backrest
 
 [Timer]
-OnCalendar=*-*-* 05:50:00
+OnCalendar=*-*-* 05:50:00 UTC
 Persistent=true
 
 [Install]
