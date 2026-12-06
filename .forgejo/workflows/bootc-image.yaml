@@ -1,0 +1,50 @@
+name: Mashu bootc Image
+on:
+  push:
+    branches: ["master"]
+    paths:
+      - "Containerfile"
+      - "rootfs/mashu/**"
+      - ".forgejo/workflows/bootc-image.yaml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build and Push Mashu Image
+    runs-on: alpine
+    # Checkout actions need Node; Alpine avoids Podman's absolute-symlink copy bug.
+    container:
+      image: node:20-alpine
+      volumes:
+        - /run/user/5009/podman/podman.sock:/var/run/docker.sock
+    steps:
+      - name: Install build client tools
+        shell: sh
+        run: apk add --no-cache git docker-cli
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and push Mashu bootc image
+        shell: sh
+        env:
+          DOCKER_BUILDKIT: "0"
+          IMAGE: git.maxice8.com/max/mashu
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          trap 'docker logout git.maxice8.com >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login git.maxice8.com -u "$REGISTRY_USER" --password-stdin
+          docker build \
+            --build-arg HOST=mashu \
+            -f Containerfile \
+            -t "${IMAGE}:latest" \
+            -t "${IMAGE}:${COMMIT_SHA}" \
+            .
+          docker push "${IMAGE}:${COMMIT_SHA}"
+          docker push "${IMAGE}:latest"
+          docker system prune -af --filter "until=168h"
