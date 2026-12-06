@@ -1,0 +1,6 @@
+[Unit]
+Description=Prune unused Podman images and build caches
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman system prune -af --filter until=168h

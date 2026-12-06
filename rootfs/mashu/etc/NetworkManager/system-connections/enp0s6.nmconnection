@@ -1,0 +1,15 @@
+[connection]
+id=enp0s6
+type=ethernet
+autoconnect=true
+
+[ethernet]
+mac-address=02:00:17:01:10:09
+mtu=9000
+
+[ipv4]
+method=auto
+
+[ipv6]
+addr-gen-mode=default
+method=auto
