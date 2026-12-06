@@ -33,7 +33,7 @@ jobs:
           DOCKER_BUILDKIT: "0"
           IMAGE: git.maxice8.com/max/mashu
           REGISTRY_USER: ${{ github.actor }}
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           set -eu
