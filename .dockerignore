@@ -1,0 +1,10 @@
+.age-key.txt
+.devenv/
+.direnv/
+.forgejo/
+.git/
+.venv/
+backups/
+secrets/
+tasks/
+tests/
