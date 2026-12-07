@@ -3,18 +3,18 @@ on:
   push:
     branches: ["master"]
   pull_request:
-    branches: ["master", "stable", "release/v*"]
+    branches: ["master"]
 
 jobs:
-  lint:
-    name: Lint and Format
+  qa:
+    name: Lint and Test
     runs-on: alpine
     container:
       image: node:20-alpine
     steps:
-      - name: Install validation tools
+      - name: Install validation and test tools
         shell: sh
-        run: apk add --no-cache git python3 py3-pip
+        run: apk add --no-cache git make python3 py3-pip py3-jinja2 py3-yaml
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,34 +22,15 @@ jobs:
           persist-credentials: false
 
       - name: Install Ruff
+        shell: sh
         run: |
           python3 -m venv /tmp/ci-tools
           /tmp/ci-tools/bin/pip install ruff==0.16.1
           echo /tmp/ci-tools/bin >> "$GITHUB_PATH"
 
-      - name: Lint Python
-        run: ruff check .
-
-      - name: Check Python formatting
-        run: ruff format --check .
-
-      - name: Validate component update mappings
-        run: python3 scripts/update_component.py --check
-
-  test:
-    name: Unit Tests
-    runs-on: alpine
-    container:
-      image: node:20-alpine
-    steps:
-      - name: Install test dependencies
+      - name: Run lint checks
         shell: sh
-        run: apk add --no-cache git make python3 py3-jinja2 py3-yaml
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+        run: make lint
 
       - name: Run unit tests
         shell: sh
