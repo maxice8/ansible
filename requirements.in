@@ -1,3 +1,0 @@
-pre-commit
-pyyaml
-ruff==0.16.1

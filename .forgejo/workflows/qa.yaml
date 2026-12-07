@@ -14,19 +14,12 @@ jobs:
     steps:
       - name: Install validation and test tools
         shell: sh
-        run: apk add --no-cache git make python3 py3-pip py3-yaml shellcheck
+        run: apk add --no-cache bash git make jq yq-go shellcheck
 
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: Install Ruff
-        shell: sh
-        run: |
-          python3 -m venv /tmp/ci-tools
-          /tmp/ci-tools/bin/pip install ruff==0.16.1
-          ln -s /tmp/ci-tools/bin/ruff /usr/local/bin/ruff
 
       - name: Run lint checks
         shell: sh
