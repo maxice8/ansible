@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Enroll Tailscale when tailscaled is not yet connected.
+set -euo pipefail
+
+state=""
+for _ in 1 2 3 4 5; do
+  state=$(tailscale status --json 2>/dev/null | jq -r '.BackendState // empty' 2>/dev/null || true)
+  if [ -n "$state" ] && [ "$state" != "Starting" ]; then
+    break
+  fi
+  sleep 1
+done
+
+if [ "$state" = "Running" ]; then
+  exit 0
+fi
+
+exec tailscale up \
+  --auth-key="file:${CREDENTIALS_DIRECTORY}/tailscale_auth_key" \
+  --timeout=60s \
+  --ssh=true \
+  --accept-routes=true \
+  --accept-dns=true \
+  --advertise-tags=tag:server
