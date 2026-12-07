@@ -5,6 +5,7 @@ Wants=network-online.target
 
 [Container]
 Image={{ host.data.images["syncthing"] }}
+AutoUpdate=registry
 ContainerName=syncthing
 Label=diun.watch_mode=all
 Label=diun.include_tags=^[0-9]+[.][0-9]+$

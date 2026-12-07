@@ -6,6 +6,7 @@ Wants=network-online.target
 # Attached ONLY to homelab-ingress.network (Internal=true): zero internet egress.
 [Container]
 Image={{ host.data.images["pingvin-share"] }}
+AutoUpdate=registry
 ContainerName=pingvin-share
 Label=diun.watch_mode=all
 Label=diun.include_tags=^v[0-9]+[.][0-9]+$

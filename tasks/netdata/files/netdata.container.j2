@@ -5,6 +5,7 @@ Wants=network-online.target
 
 [Container]
 Image={{ host.data.images["netdata"] }}
+AutoUpdate=registry
 ContainerName=netdata
 HostName=mashu
 Network=homelab-pomerium.network

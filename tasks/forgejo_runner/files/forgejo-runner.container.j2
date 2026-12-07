@@ -6,6 +6,7 @@ Requires=user@{{ host.data.service_ids["runner-engine"] }}.service
 
 [Container]
 Image={{ host.data.images["forgejo-runner"] }}
+AutoUpdate=registry
 ContainerName=forgejo-runner
 Label=diun.watch_mode=all
 Label=diun.include_tags=^[0-9]+[.][0-9]+$
