@@ -34,13 +34,11 @@ workstation-side **SOPS** secret management.
 ## Usage
 
 ```sh
-make help                              # List helpers and versioned services
+make help                              # List helpers
 make build HOST=mashu                  # Build git.maxice8.com/max/mashu:latest (arm64)
 make deploy                            # Deploy Quadlets, secrets, and firewall rules
 make bootc-upgrade                     # Run bootc upgrade on mashu over SSH
 make bootstrap                         # Show pristine host bootc bootstrap usage
-make update forgejo 17.0.2 dry_run=1   # Preview a version update
-make update forgejo 17.0.2             # Update inventory.py and commit
 make secret                            # Edit encrypted secrets in secrets/mashu.sops.yaml
 make lint                              # Run ruff check and format check
 make test                              # Run unit tests
