@@ -1,36 +1,20 @@
 # Repository policy
 
-## Conventional Commits
+## Commits
 
-Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
-for commit messages. This repository requires a scope:
+Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) with a required scope:
 
 ```text
 <type>(<scope>): <description>
 ```
 
-- Use lowercase types and scopes. Choose a type that describes the change:
-  `feat`, `fix`, `refactor`, `perf`, `docs`, `build`, `ci`, `test`, `chore` or `revert`.
-- Scope service changes by service name, such as `forgejo`, `argus` or `backrest`.
-  Scope shared work by task, such as `bootstrap`, `hardening`, `secrets` or `deploy`.
-- Write a concise, imperative description of the resulting change.
-- Group each commit by one area of concern. Include its related configuration,
-  packages and documentation; separate unrelated services or tasks.
-- Mark breaking changes with `!` before the colon or a `BREAKING CHANGE:` footer.
-  Use an optional body to explain motivation and material operational implications.
+- Use lowercase types: `feat`, `fix`, `refactor`, `perf`, `docs`, `build`, `ci`, `test`, `chore`, or `revert`.
+- Use a service scope (`forgejo`, `traefik`, `backrest`) or task scope (`bootc`, `bootstrap`, `secrets`, `ci`, `repo`).
+- Write a short imperative description.
+- Keep one concern per commit.
+- Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
 
-Examples:
+## Style and checks
 
-```text
-feat(backrest): manage backups with Nix
-fix(forgejo): provide Bash for Git hooks
-refactor(hardening): share systemd isolation options
-ci(forgejo): bound the persistent Nix cache
-docs(bootstrap): explain Ubuntu prerequisites
-```
-
-## Code style
-
-Use ASD-STE100 for comments and docstrings. Use short sentences and stable terms.
-Describe what the code does. Avoid labels such as "final configuration".
-Lint shell scripts with `shellcheck`.
+- Use ASD-STE100 for documentation and comments. Write short sentences with stable terms.
+- Run `make lint` and `make test` before you commit.

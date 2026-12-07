@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assimilate a pristine OCI Ubuntu or Fedora host onto Mashu Fedora bootc.
+# Install Mashu Fedora bootc on a host and remove old OS directories.
 set -euo pipefail
 
 PHASE=""
@@ -13,17 +13,15 @@ usage() {
 Usage: bootstrap_bootc.sh --phase <install|cleanup> [OPTIONS]
 
 Phases:
-  install  Install the Mashu Fedora bootc image onto the existing root filesystem
-           of a pristine host.
-  cleanup  Remove leftover pristine OS directories under /sysroot after rebooting
-           into Fedora bootc (requires --confirm-cleanup).
+  install  Install the bootc image on the existing root filesystem
+  cleanup  Remove old OS directories under /sysroot (requires --confirm-cleanup)
 
 Options:
-  --image <ref>          Container image to install (required for --phase install)
-  --target-imgref <ref>  Registry ref for future bootc upgrades
+  --image <ref>          Container image to install (required for install)
+  --target-imgref <ref>  Registry image ref for future upgrades
   --skip-fetch-check     Pass --skip-fetch-check to bootc install
-  --confirm-cleanup      Required with --phase cleanup
-  -h, --help             Show this help message
+  --confirm-cleanup      Confirm directory removal during cleanup
+  -h, --help             Show this help
 EOF
 }
 
@@ -99,9 +97,8 @@ run_install() {
 
   podman "${podman_args[@]}" "$IMAGE_REF" "${bootc_args[@]}"
 
-  echo "bootc install complete. Verify serial console and reboot into Fedora bootc,"
-  echo "then run --phase cleanup --confirm-cleanup and copy the host age key to"
-  echo "/var/lib/homelab/age.key (mode 0400) before rebooting or starting services."
+  echo "Install complete. Check the serial console and reboot."
+  echo "After reboot, run --phase cleanup --confirm-cleanup and install /var/lib/homelab/age.key (0400)."
 }
 
 run_cleanup() {
@@ -126,8 +123,8 @@ run_cleanup() {
     fi
   done
 
-  echo "Cleanup complete. Install /var/lib/homelab/age.key (mode 0400) and run"
-  echo "'systemctl start homelab-secrets.service homelab-tailscale-enroll.service'."
+  echo "Cleanup complete. Install /var/lib/homelab/age.key (0400) and run:"
+  echo "  systemctl start homelab-secrets.service homelab-tailscale-enroll.service"
 }
 
 if [ "$(id -u)" -ne 0 ]; then
