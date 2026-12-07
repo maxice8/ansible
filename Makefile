@@ -36,8 +36,8 @@ secret:
 	@SOPS_AGE_KEY_FILE=$${SOPS_AGE_KEY_FILE:-.age-key.txt} sops rootfs/$(or $(HOST),mashu)/usr/share/homelab/secrets.sops.yaml
 
 lint:
-	@ruff check . rootfs/*/usr/libexec/homelab/*
-	@ruff format --check . rootfs/*/usr/libexec/homelab/*
+	@ruff check . rootfs/*/usr/libexec/homelab/backup-capture
+	@ruff format --check . rootfs/*/usr/libexec/homelab/backup-capture
 
 test:
 	@$(PYTHON) -m unittest discover -s tests -v

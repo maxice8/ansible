@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import ast
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -17,32 +17,17 @@ SYSTEMD_DIR = MASHU_ROOT / "usr/lib/systemd/system"
 
 
 def _parse_sync_secret_names() -> tuple[set[str], set[str]]:
-    """Read PODMAN_SECRETS and HOST_CREDENTIALS names from sync-secrets."""
+    """Read PODMAN_SECRETS and HOST_CREDENTIALS arrays from sync-secrets."""
     source = (MASHU_ROOT / "usr/libexec/homelab/sync-secrets").read_text(
         encoding="utf-8"
     )
-    tree = ast.parse(source)
-    values: dict[str, object] = {}
-    for node in tree.body:
-        if (
-            isinstance(node, ast.AnnAssign)
-            and isinstance(node.target, ast.Name)
-            and node.target.id in {"PODMAN_SECRETS", "HOST_CREDENTIALS"}
-        ):
-            values[node.target.id] = ast.literal_eval(node.value)
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1:
-            target = node.targets[0]
-            if isinstance(target, ast.Name) and target.id in {
-                "PODMAN_SECRETS",
-                "HOST_CREDENTIALS",
-            }:
-                values[target.id] = ast.literal_eval(node.value)
 
-    podman_secrets = values["PODMAN_SECRETS"]
-    host_credentials = values["HOST_CREDENTIALS"]
-    assert isinstance(podman_secrets, dict)
-    assert isinstance(host_credentials, tuple)
-    return set(podman_secrets), set(host_credentials)
+    def read_array(name: str) -> set[str]:
+        match = re.search(rf"(?m)^{name}=\((.*?)\)", source, re.DOTALL)
+        assert match is not None, f"Missing {name} array in sync-secrets"
+        return set(match.group(1).split())
+
+    return read_array("PODMAN_SECRETS"), read_array("HOST_CREDENTIALS")
 
 
 class BootcRootfsTests(unittest.TestCase):
