@@ -15,7 +15,7 @@ help:
 		'  make bootstrap                     Show pristine host bootc bootstrap usage' \
 		'  make requirements                  Compile requirements.txt from requirements.in with uv' \
 		'  make secret [HOST=mashu]           Edit secrets for a host in SOPS' \
-		'  make lint                          Run ruff lint and format checks' \
+		'  make lint                          Run ruff and shellcheck checks' \
 		'  make test                          Run unit tests'
 
 build:
@@ -38,6 +38,7 @@ secret:
 lint:
 	@ruff check . rootfs/*/usr/libexec/homelab/backup-capture
 	@ruff format --check . rootfs/*/usr/libexec/homelab/backup-capture
+	@shellcheck scripts/*.sh rootfs/*/usr/libexec/homelab/sync-secrets
 
 test:
 	@$(PYTHON) -m unittest discover -s tests -v

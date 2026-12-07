@@ -9,6 +9,12 @@ repos:
         language: fail
         files: '(^|/)\.age-key\.txt$'
 
+      - id: shellcheck
+        name: Lint shell scripts
+        entry: shellcheck
+        language: system
+        types: [shell]
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
