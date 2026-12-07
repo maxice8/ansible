@@ -41,12 +41,15 @@ configs, backup and heartbeat timers, `sops`, and the encrypted
 ```sh
 make help                              # List helpers
 make build HOST=mashu                  # Build git.maxice8.com/max/mashu:latest (arm64)
+make vm                                # Build local image and boot an ephemeral bcvk VM
 make bootc-upgrade                     # Run bootc upgrade on mashu over SSH
 make bootstrap                         # Show pristine host bootc bootstrap usage
 make secret                            # Edit encrypted secrets in rootfs/mashu
 make lint                              # Run shellcheck on shell scripts
 make test                              # Run unit tests
 ```
+
+`make vm` builds the host image for your local CPU architecture (`VM_ARCH`), adds a local-only SSH drop-in for `bcvk ephemeral run-ssh` without modifying the production image, and starts an ephemeral VM (`VM_MEMORY=4G`, `VM_VCPUS=2`) that shuts down on exit. Because `/var/lib/homelab/age.key` is absent inside the VM, `homelab-secrets.service` and `homelab-tailscale-enroll.service` skip cleanly.
 
 Patch and floating-tag container updates are sent by `diun` and applied 5
 minutes later by `podman-auto-update.timer`. For major tag bumps, app config
