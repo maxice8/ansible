@@ -17,14 +17,9 @@ Volume=pocket-id-data.volume:/app/data:idmap
 
 Secret=pocket_id_encryption_key,type=env,target=ENCRYPTION_KEY
 Environment=APP_URL=https://id.{{ host.data.domain_name }}
-Environment=HOST=0.0.0.0
-Environment=PORT=1411
 Environment=ACTORS_HOST=127.0.0.1
-Environment=ACTORS_PORT=1414
 Environment=TRUST_PROXY=true
 Environment=DB_CONNECTION_STRING=/app/data/pocket-id.db
-Environment=UPLOAD_PATH=/app/data/uploads
-Environment=GEOLITE_DB_PATH=/app/data/GeoLite2-City.mmdb
 Environment=VERSION_CHECK_DISABLED=true
 Environment=ANALYTICS_DISABLED=true
 
@@ -34,9 +29,7 @@ ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 
 HealthCmd=/app/pocket-id healthcheck
-HealthInterval=30s
 HealthTimeout=5s
-HealthRetries=3
 HealthStartPeriod=20s
 HealthOnFailure=kill
 Notify=healthy

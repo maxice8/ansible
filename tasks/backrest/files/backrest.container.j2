@@ -37,9 +37,7 @@ Tmpfs=/run/secrets:rw,noexec,nosuid,size=1m
 Tmpfs=/root/.ssh:rw,noexec,nosuid,size=1m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:9898/ > /dev/null || exit 1
-HealthInterval=30s
 HealthTimeout=5s
-HealthRetries=3
 HealthStartPeriod=20s
 HealthOnFailure=kill
 Notify=healthy

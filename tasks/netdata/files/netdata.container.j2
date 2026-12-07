@@ -5,7 +5,7 @@ Description=Netdata System Monitoring
 Image={{ host.data.images["netdata"] }}
 AutoUpdate=registry
 ContainerName=netdata
-HostName=mashu
+HostName={{ host.name }}
 Network=homelab-pomerium.network
 Network=homelab-egress.network
 
@@ -34,9 +34,7 @@ AddCapability=SYS_PTRACE
 AddCapability=SYS_ADMIN
 
 HealthCmd=CMD-SHELL curl -fsS http://127.0.0.1:19999/api/v1/info > /dev/null || exit 1
-HealthInterval=30s
 HealthTimeout=5s
-HealthRetries=3
 HealthStartPeriod=30s
 HealthOnFailure=kill
 Notify=healthy

@@ -24,8 +24,3 @@ http:
         servers:
           - url: "{{ upstream }}"
 {% endfor %}
-
-tls:
-  options:
-    default:
-      minVersion: VersionTLS12

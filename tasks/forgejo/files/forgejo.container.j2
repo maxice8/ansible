@@ -43,9 +43,7 @@ ReadOnly=true
 Tmpfs=/tmp:rw,nosuid,size=256m
 
 HealthCmd=CMD-SHELL curl -fsS -m 2 http://127.0.0.1:3000/api/healthz > /dev/null || exit 1
-HealthInterval=30s
 HealthTimeout=5s
-HealthRetries=3
 HealthStartPeriod=30s
 HealthOnFailure=kill
 Notify=healthy

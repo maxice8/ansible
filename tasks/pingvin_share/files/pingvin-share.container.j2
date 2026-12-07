@@ -20,9 +20,7 @@ Environment=TRUST_PROXY=true
 Tmpfs=/tmp:rw,nosuid,size=128m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1
-HealthInterval=30s
 HealthTimeout=5s
-HealthRetries=3
 HealthStartPeriod=30s
 HealthOnFailure=kill
 Notify=healthy
