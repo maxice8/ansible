@@ -1,4 +1,0 @@
-[Unit]
-Description=Persistent Diun image manifest database
-
-[Volume]

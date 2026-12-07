@@ -1,2 +1,0 @@
-add rule inet hostfilter input tcp dport 22000 accept
-add rule inet hostfilter input udp dport 22000 accept

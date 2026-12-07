@@ -1,4 +1,0 @@
-[Unit]
-Description=Persistent Netdata dbengine metrics cache
-
-[Volume]

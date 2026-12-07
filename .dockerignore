@@ -5,6 +5,4 @@
 .git/
 .venv/
 backups/
-secrets/
-tasks/
 tests/

@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Install validation and test tools
         shell: sh
-        run: apk add --no-cache git make python3 py3-pip py3-jinja2 py3-yaml
+        run: apk add --no-cache git make python3 py3-pip py3-yaml
 
       - name: Checkout repository
         uses: actions/checkout@v4

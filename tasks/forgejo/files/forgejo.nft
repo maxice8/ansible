@@ -1,1 +1,0 @@
-add rule inet hostfilter input tcp dport 23 accept

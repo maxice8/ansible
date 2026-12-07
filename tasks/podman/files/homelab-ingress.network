@@ -1,8 +1,0 @@
-[Unit]
-Description=Internal ingress network between Traefik and web backends
-
-[Network]
-NetworkName=homelab-ingress
-Internal=true
-IPv6=true
-Options=isolate=strict

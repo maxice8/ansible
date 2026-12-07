@@ -1,5 +1,3 @@
-jinja2
 pre-commit
-pyinfra
 pyyaml
 ruff==0.16.1

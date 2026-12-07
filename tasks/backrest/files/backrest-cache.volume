@@ -1,4 +1,0 @@
-[Unit]
-Description=Backrest Restic cache volume
-
-[Volume]
