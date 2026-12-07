@@ -2,19 +2,11 @@
 
 from pathlib import Path
 
-from pyinfra.operations import files, systemd
+from pyinfra.operations import systemd
 
 from helpers import deploy_file, deploy_quadlet, sync_podman_secret
 
 FILES = Path(__file__).resolve().parent / "files"
-
-files.directory(
-    name="Create /etc/forgejo-runner directory",
-    path="/etc/forgejo-runner",
-    user="root",
-    group="root",
-    mode="0755",
-)
 
 config_changed = deploy_file(
     FILES / "config.json.j2",

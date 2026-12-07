@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pyinfra.operations import files, systemd
+from pyinfra.operations import systemd
 
 from helpers import (
     deploy_file,
@@ -12,14 +12,6 @@ from helpers import (
 )
 
 FILES = Path(__file__).resolve().parent / "files"
-
-files.directory(
-    name="Create /etc/traefik directory",
-    path="/etc/traefik",
-    user="root",
-    group="root",
-    mode="0755",
-)
 
 static_changed = deploy_file(
     FILES / "traefik.yaml.j2",
