@@ -26,7 +26,7 @@ jobs:
         run: |
           python3 -m venv /tmp/ci-tools
           /tmp/ci-tools/bin/pip install ruff==0.16.1
-          echo /tmp/ci-tools/bin >> "$GITHUB_PATH"
+          ln -s /tmp/ci-tools/bin/ruff /usr/local/bin/ruff
 
       - name: Run lint checks
         shell: sh
