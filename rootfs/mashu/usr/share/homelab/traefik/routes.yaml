@@ -1,0 +1,84 @@
+
+
+http:
+  routers:
+
+    "git.maxice8.com":
+      rule: "Host(`git.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "git.maxice8.com"
+
+    "id.maxice8.com":
+      rule: "Host(`id.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "id.maxice8.com"
+
+    "share.mashu.maxice8.com":
+      rule: "Host(`share.mashu.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "share.mashu.maxice8.com"
+
+    "pomerium.maxice8.com":
+      rule: "Host(`pomerium.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "pomerium.maxice8.com"
+
+    "backrest.mashu.maxice8.com":
+      rule: "Host(`backrest.mashu.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "backrest.mashu.maxice8.com"
+
+    "netdata.mashu.maxice8.com":
+      rule: "Host(`netdata.mashu.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "netdata.mashu.maxice8.com"
+
+    "syncthing.mashu.maxice8.com":
+      rule: "Host(`syncthing.mashu.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "syncthing.mashu.maxice8.com"
+
+  services:
+
+    "git.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://forgejo:3000"
+
+    "id.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://pocket-id:1411"
+
+    "share.mashu.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://pingvin-share:3000"
+
+    "pomerium.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://pomerium:8080"
+
+    "backrest.mashu.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://pomerium:8080"
+
+    "netdata.mashu.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://pomerium:8080"
+
+    "syncthing.mashu.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://pomerium:8080"
+

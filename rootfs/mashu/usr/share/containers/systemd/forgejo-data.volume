@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent Forgejo repositories, database, and state
+
+[Volume]
+User=5005
+Group=5005

@@ -1,0 +1,11 @@
+[Unit]
+Description=Send Syncthing uptime heartbeat
+After=syncthing.service homelab-secrets.service
+Requisite=syncthing.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/podman healthcheck run syncthing
+ExecStart=/usr/bin/curl -fsS --max-time 10 --output /dev/null --proto =https --variable heartbeat@%d/syncthing_heartbeat_url --expand-url {{heartbeat:trim}}
+LoadCredential=syncthing_heartbeat_url
+TimeoutStartSec=30

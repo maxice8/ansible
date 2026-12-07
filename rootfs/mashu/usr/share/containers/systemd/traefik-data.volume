@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent Traefik ACME certificate storage
+
+[Volume]
+User=5002
+Group=5002

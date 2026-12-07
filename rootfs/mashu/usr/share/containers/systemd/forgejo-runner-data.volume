@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent Forgejo Runner registration state
+
+[Volume]
+User=5009
+Group=5012

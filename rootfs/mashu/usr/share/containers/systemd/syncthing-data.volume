@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent Syncthing config and synchronized folders
+
+[Volume]
+User=5001
+Group=5001
