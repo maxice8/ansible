@@ -100,8 +100,8 @@ run_install() {
   podman "${podman_args[@]}" "$IMAGE_REF" "${bootc_args[@]}"
 
   echo "bootc install complete. Verify serial console and reboot into Fedora bootc,"
-  echo "then run --phase cleanup --confirm-cleanup and 'make deploy' from your"
-  echo "workstation to enroll Tailscale and deploy services."
+  echo "then run --phase cleanup --confirm-cleanup and copy the host age key to"
+  echo "/var/lib/homelab/age.key (mode 0400) before rebooting or starting services."
 }
 
 run_cleanup() {
@@ -126,7 +126,8 @@ run_cleanup() {
     fi
   done
 
-  echo "Cleanup complete. Run 'make deploy' from your workstation to enroll Tailscale and deploy services."
+  echo "Cleanup complete. Install /var/lib/homelab/age.key (mode 0400) and run"
+  echo "'systemctl start homelab-secrets.service homelab-tailscale-enroll.service'."
 }
 
 if [ "$(id -u)" -ne 0 ]; then

@@ -1,28 +1,33 @@
-# Mashu: Fedora bootc + Pyinfra + Podman Quadlets
+# Mashu: Fedora bootc + Podman Quadlets
 
-This repository manages Mashu (`aarch64`) using a minimal, immutable **Fedora 45
-`bootc`** base OS image paired with **Pyinfra** (`tasks/`), **Podman Quadlets**
-(`/etc/containers/systemd/`), per-service **`nftables.d`** ingress drop-ins, and
-workstation-side **SOPS** secret management.
+This repository builds Mashu (`aarch64`) as a single immutable **Fedora 45
+`bootc`** OCI image (`Containerfile` + `rootfs/mashu/`). The image bakes in the
+base OS configuration, **Podman Quadlets**, **`nftables`** rules, application
+configs, backup and heartbeat timers, `sops`, and the encrypted
+`secrets.sops.yaml` file.
 
 ## Architecture
 
-- **Base OS Image (`Containerfile` + `rootfs/mashu/`)**:
-  - Built from `quay.io/fedora/fedora-bootc:45`, adding `tailscale`, the `max`
-    admin user with authorized SSH keys, NetworkManager config for `enp0s6`,
-    hardened `sshd`, base `nftables` policy (`include "/etc/nftables.d/*.nft"`),
-    `sysctl.d`, `journald.conf.d`, `sysusers.d`, `tmpfiles.d`, and
-    `user-5009.slice.d` CI resource limits. Built and pushed to
-    `git.maxice8.com/max/mashu` as `:latest` and `:<commit-sha>` by
-    `.forgejo/workflows/bootc-image.yaml`.
-- **Applications (Pyinfra + Podman Quadlets)**:
-  - Each service in `tasks/<service>/` keeps its Quadlets, configs, units, and
-    `nftables` drop-ins under `files/` and manages its own `.volume` and
-    `.container` Quadlets under `/etc/containers/systemd/`, static app configs
-    under `/etc/<app>/`, SOPS secrets (`podman secret` or `/etc/credstore/`),
-    host timers, and any public `/etc/nftables.d/<service>.nft` ingress rules.
-  - Traefik, Pomerium, Pocket ID, Forgejo, Forgejo Runner, Syncthing, Pingvin
-    Share X, Backrest, Netdata, and Diun run as systemd-managed Podman Quadlets.
+- **Base OS and services (`Containerfile` + `rootfs/mashu/`)**:
+  - Built from `quay.io/fedora/fedora-bootc:45`, adding `tailscale`,
+    `zram-generator-defaults`, and static `sops` (`v3.13.3`).
+  - Copies all host files under `rootfs/mashu/`, including users, SSH keys,
+    NetworkManager config, `sysctl.d`, `journald.conf.d`, `nftables.conf`,
+    systemd timers, `/usr/share/homelab/` app configs, and
+    `/usr/share/containers/systemd/` Quadlets.
+  - Built and pushed to `git.maxice8.com/max/mashu` as `:latest` and
+    `:<commit-sha>` by `.forgejo/workflows/bootc-image.yaml`.
+  - On Mashu, `bootc-fetch-apply-updates.timer` polls every 5 minutes and
+    applies new builds automatically.
+- **Boot-time secrets and Tailscale (`homelab-secrets.service`)**:
+  - Mashu stores only one host secret file outside the image: its SOPS age
+    private key at `/var/lib/homelab/age.key` (`0400 root:root`).
+  - On boot, `/usr/libexec/homelab/sync-secrets` decrypts
+    `/usr/share/homelab/secrets.sops.yaml`, updates changed Podman secrets, and
+    writes host credentials (`netdata_heartbeat_url`,
+    `syncthing_heartbeat_url`, `tailscale_auth_key`) to `/run/credstore/`.
+  - `homelab-tailscale-enroll.service` runs once if `tailscaled` is not yet
+    connected.
 - **Network Isolation (`.network` Quadlets)**:
   - `homelab-ingress.network` (`Internal=true`): Traefik ↔ Forgejo, Pocket ID,
     Pingvin Share, Pomerium.
@@ -37,16 +42,18 @@ workstation-side **SOPS** secret management.
 uv venv && uv pip install -r requirements.txt  # Install local CLI and test tools
 make help                              # List helpers
 make build HOST=mashu                  # Build git.maxice8.com/max/mashu:latest (arm64)
-make deploy                            # Deploy Quadlets, secrets, and firewall rules
 make bootc-upgrade                     # Run bootc upgrade on mashu over SSH
 make bootstrap                         # Show pristine host bootc bootstrap usage
 make requirements                      # Compile requirements.txt from requirements.in with uv
-make secret                            # Edit encrypted secrets in secrets/mashu.sops.yaml
+make secret                            # Edit encrypted secrets in rootfs/mashu
 make lint                              # Run ruff check and format check
 make test                              # Run unit tests
-
-TASKS=forgejo make deploy              # Deploy only Forgejo and its nftables rule
 ```
+
+Patch and floating-tag container updates are sent by `diun` and applied 5
+minutes later by `podman-auto-update.timer`. For major tag bumps, app config
+edits, or secret rotation, update the files under `rootfs/mashu/` and merge to
+`master`.
 
 ## Break-glass recovery
 
@@ -85,8 +92,9 @@ ssh "$SSH_TARGET" sudo bash -s -- --phase install \
   --target-imgref "git.maxice8.com/max/$HOST:latest" \
   --skip-fetch-check < scripts/bootstrap_bootc.sh
 
-# Restart the host, then remove the previous OS directories and deploy services.
+# Restart the host, clean old OS directories, and install the host age key.
 ssh "$SSH_TARGET" sudo reboot
 ssh "$HOST" sudo bash -s -- --phase cleanup --confirm-cleanup < scripts/bootstrap_bootc.sh
-make deploy
+ssh "$HOST" 'sudo install -d -m 0700 /var/lib/homelab && sudo install -m 0400 /dev/stdin /var/lib/homelab/age.key' < .age-key.txt
+ssh "$HOST" sudo systemctl start homelab-secrets.service homelab-tailscale-enroll.service
 ```
