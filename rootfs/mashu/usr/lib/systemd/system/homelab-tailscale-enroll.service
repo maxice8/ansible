@@ -1,0 +1,16 @@
+[Unit]
+Description=Enroll Tailscale node when disconnected
+After=tailscaled.service network-online.target homelab-secrets.service
+Wants=network-online.target
+Requires=tailscaled.service
+ConditionPathExists=/run/credstore/tailscale_auth_key
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+LoadCredential=tailscale_auth_key
+ExecStart=/bin/sh -eu -c 'for _ in 1 2 3 4 5; do state=$(tailscale status --json 2>/dev/null | jq -r ".BackendState // empty" 2>/dev/null || true); [ -n "$state" ] && [ "$state" != "Starting" ] && break; sleep 1; done; [ "$state" = "Running" ] || exec tailscale up --auth-key="file:$CREDENTIALS_DIRECTORY/tailscale_auth_key" --timeout=60s --ssh=true --accept-routes=true --accept-dns=true --advertise-tags=tag:server'
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target
