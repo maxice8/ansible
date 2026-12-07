@@ -5,7 +5,7 @@ SHELL := /bin/sh
 PYTHON ?= python3
 ARCH ?= arm64
 
-.PHONY: help secret lint test build deploy bootc-upgrade bootstrap
+.PHONY: help requirements secret lint test build deploy bootc-upgrade bootstrap
 
 help:
 	@printf '%s\n' \
@@ -14,6 +14,7 @@ help:
 		'  make deploy                        Deploy Quadlets, secrets, and firewall rules' \
 		'  make bootc-upgrade [HOST=mashu]    Run bootc upgrade on host (default: mashu)' \
 		'  make bootstrap                     Show pristine host bootc bootstrap usage' \
+		'  make requirements                  Compile requirements.txt from requirements.in with uv' \
 		'  make secret                        Edit secrets/mashu.sops.yaml in SOPS' \
 		'  make lint                          Run ruff lint and format checks' \
 		'  make test                          Run unit tests'
@@ -31,6 +32,9 @@ bootc-upgrade:
 
 bootstrap:
 	@./scripts/bootstrap_bootc.sh --help
+
+requirements:
+	@uv pip compile requirements.in --universal --python-version 3.12 --custom-compile-command "make requirements" -o requirements.txt
 
 secret:
 	@SOPS_AGE_KEY_FILE=$${SOPS_AGE_KEY_FILE:-.age-key.txt} sops secrets/mashu.sops.yaml
