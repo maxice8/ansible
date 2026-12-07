@@ -33,7 +33,7 @@ systemd.service(
 files.put(
     name="Install host backup-capture script",
     src=str(FILES / "backup_capture.py"),
-    dest="/var/local/sbin/backup-capture",
+    dest="/var/usrlocal/sbin/backup-capture",
     user="root",
     group="root",
     mode="0700",
