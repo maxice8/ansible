@@ -19,7 +19,7 @@ workstation-side **SOPS** secret management.
   - Each service in `tasks/<service>/` keeps its Quadlets, configs, units, and
     `nftables` drop-ins under `files/` and manages its own `.volume` and
     `.container` Quadlets under `/etc/containers/systemd/`, static app configs
-    under `/etc/<app>/`, SOPS secrets (`podman secret` or `/etc/homelab-secrets/`),
+    under `/etc/<app>/`, SOPS secrets (`podman secret` or `/etc/credstore/`),
     host timers, and any public `/etc/nftables.d/<service>.nft` ingress rules.
   - Traefik, Pomerium, Pocket ID, Forgejo, Forgejo Runner, Syncthing, Pingvin
     Share X, Backrest, Netdata, and Diun run as systemd-managed Podman Quadlets.

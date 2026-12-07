@@ -87,12 +87,12 @@ def sync_podman_secret(name: str, *, multiline: bool = False) -> bool:
 
 
 def deploy_host_secret(name: str, *, multiline: bool = False) -> bool:
-    """Write one persistent root-only secret file to /etc/homelab-secrets."""
+    """Write one persistent root-only credential file to /etc/credstore."""
     value = get_sops_secret(name, multiline=multiline)
     return files.put(
         name=f"Deploy host secret {name}",
         src=io.StringIO(value),
-        dest=f"/etc/homelab-secrets/{name}",
+        dest=f"/etc/credstore/{name}",
         user="root",
         group="root",
         mode="0400",
