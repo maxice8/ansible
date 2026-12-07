@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Install build client tools
         shell: sh
-        run: apk add --no-cache git docker-cli
+        run: apk add --no-cache git docker-cli curl jq
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,6 +32,7 @@ jobs:
         env:
           DOCKER_BUILDKIT: "0"
           IMAGE: git.maxice8.com/max/mashu
+          REGISTRY_OWNER: ${{ github.repository_owner }}
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
           COMMIT_SHA: ${{ github.sha }}
@@ -48,4 +49,28 @@ jobs:
             .
           docker push "${IMAGE}:${COMMIT_SHA}"
           docker push "${IMAGE}:latest"
-          docker image prune -af --filter "until=168h"
+
+          # Keep the latest tag and the 3 newest commit tags in local runner storage.
+          # Remove older commit tags and dangling build layers while keeping cached base images.
+          docker images "${IMAGE}" --format '{{.CreatedAt}} {{.Tag}}' \
+            | sort -r \
+            | awk '$NF != "latest" {print $NF}' \
+            | tail -n +4 \
+            | while IFS= read -r tag; do
+                docker rmi "${IMAGE}:${tag}" || true
+              done
+          docker image prune -f
+
+          # Keep the latest tag and the 3 newest commit-SHA packages in the Forgejo registry.
+          # Delete older 40-character commit-SHA package versions.
+          packages_json=$(curl -fsS -H "Authorization: token ${REGISTRY_TOKEN}" \
+            "https://git.maxice8.com/api/v1/packages/${REGISTRY_OWNER}?type=container&limit=50")
+          printf '%s\n' "$packages_json" \
+            | jq -r '.[] | select(.name == "mashu" and (.version | test("^[0-9a-f]{40}$"))) | "\(.created_at)\t\(.version)"' \
+            | sort -r \
+            | tail -n +4 \
+            | cut -f2 \
+            | while IFS= read -r version; do
+                curl -fsS -X DELETE -H "Authorization: token ${REGISTRY_TOKEN}" \
+                  "https://git.maxice8.com/api/v1/packages/${REGISTRY_OWNER}/container/mashu/${version}"
+              done
