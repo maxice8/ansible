@@ -1,7 +1,6 @@
 [Unit]
 Description=Forgejo Actions Runner
-After=network-online.target forgejo.service user@{{ host.data.service_ids["runner-engine"] }}.service
-Wants=network-online.target
+After=forgejo.service user@{{ host.data.service_ids["runner-engine"] }}.service
 Requires=user@{{ host.data.service_ids["runner-engine"] }}.service
 
 [Container]

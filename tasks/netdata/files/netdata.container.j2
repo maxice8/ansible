@@ -1,7 +1,5 @@
 [Unit]
 Description=Netdata System Monitoring
-After=network-online.target
-Wants=network-online.target
 
 [Container]
 Image={{ host.data.images["netdata"] }}

@@ -1,7 +1,6 @@
 [Unit]
 Description=Diun Container Image Update Notifier
-After=network-online.target podman.socket
-Wants=network-online.target
+After=podman.socket
 Requires=podman.socket
 
 [Container]

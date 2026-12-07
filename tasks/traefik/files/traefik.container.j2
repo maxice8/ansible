@@ -1,7 +1,5 @@
 [Unit]
 Description=Traefik Reverse Proxy
-After=network-online.target
-Wants=network-online.target
 
 [Container]
 Image={{ host.data.images["traefik"] }}
@@ -13,7 +11,6 @@ Network=homelab-ingress.network
 Network=homelab-egress.network
 PublishPort=80:80/tcp
 PublishPort=443:443/tcp
-PublishPort=127.0.0.1:9080:9080/tcp
 
 User={{ host.data.service_ids["traefik"] }}:{{ host.data.service_ids["traefik"] }}
 UserNS=auto:size=6000
