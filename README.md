@@ -39,14 +39,12 @@ configs, backup and heartbeat timers, `sops`, and the encrypted
 ## Usage
 
 ```sh
-uv venv && uv pip install -r requirements.txt  # Install local CLI and test tools
 make help                              # List helpers
 make build HOST=mashu                  # Build git.maxice8.com/max/mashu:latest (arm64)
 make bootc-upgrade                     # Run bootc upgrade on mashu over SSH
 make bootstrap                         # Show pristine host bootc bootstrap usage
-make requirements                      # Compile requirements.txt from requirements.in with uv
 make secret                            # Edit encrypted secrets in rootfs/mashu
-make lint                              # Run ruff check and format check
+make lint                              # Run shellcheck on shell scripts
 make test                              # Run unit tests
 ```
 

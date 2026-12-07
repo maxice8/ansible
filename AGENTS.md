@@ -33,4 +33,4 @@ docs(bootstrap): explain Ubuntu prerequisites
 
 Use ASD-STE100 for comments and docstrings. Use short sentences and stable terms.
 Describe what the code does. Avoid labels such as "final configuration".
-Format Python files with `ruff format`.
+Lint shell scripts with `shellcheck`.
