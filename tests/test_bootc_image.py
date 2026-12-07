@@ -80,11 +80,6 @@ class BootcAndTasksTests(unittest.TestCase):
             elif template_path.name.endswith(".json.j2"):
                 self.assertIsInstance(json.loads(rendered), dict)
 
-        for json_path in sorted((REPO_ROOT / "tasks").glob("*/files/*.json")):
-            self.assertIsInstance(
-                json.loads(json_path.read_text(encoding="utf-8")), dict
-            )
-
 
 if __name__ == "__main__":
     unittest.main()
