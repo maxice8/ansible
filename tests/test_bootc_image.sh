@@ -96,7 +96,7 @@ test_secrets_match_sync_script() {
       if [[ "$line" == Secret=* ]]; then
         secret="${line#Secret=}"
         secret="${secret%%,*}"
-        printf '%s\n' "$podman_secrets" | grep -qxF "$secret" ||
+        grep -qxF "$secret" <<< "$podman_secrets" ||
           fail "Missing $secret in sync-secrets PODMAN_SECRETS"
       fi
     done < "$container"
@@ -109,7 +109,7 @@ test_secrets_match_sync_script() {
       if [[ "$line" == LoadCredential=* ]]; then
         cred="${line#LoadCredential=}"
         cred="${cred%%:*}"
-        printf '%s\n' "$host_creds" | grep -qxF "$cred" ||
+        grep -qxF "$cred" <<< "$host_creds" ||
           fail "Missing $cred in sync-secrets HOST_CREDENTIALS"
       fi
     done < "$unit"
