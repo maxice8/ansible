@@ -29,7 +29,7 @@ DropCapability=ALL
 ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 
-HealthCmd=/app/pocket-id healthcheck
+HealthCmd=["/app/pocket-id", "healthcheck"]
 HealthTimeout=5s
 HealthStartPeriod=20s
 HealthOnFailure=kill
