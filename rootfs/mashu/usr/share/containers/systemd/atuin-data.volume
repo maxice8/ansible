@@ -1,6 +1,0 @@
-[Unit]
-Description=Persistent Atuin sync server database and configuration
-
-[Volume]
-User=5006
-Group=5006

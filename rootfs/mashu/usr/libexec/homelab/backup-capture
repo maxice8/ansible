@@ -60,6 +60,3 @@ capture_service pocket-id.service \
 capture_service pingvin-share.service \
   pingvin-share "$VOLUMES/systemd-pingvin-share-data/_data" \
   pingvin-share-images "$VOLUMES/systemd-pingvin-share-images/_data"
-
-capture_service atuin.service \
-  atuin "$VOLUMES/systemd-atuin-data/_data"
