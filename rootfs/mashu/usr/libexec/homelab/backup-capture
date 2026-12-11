@@ -10,7 +10,9 @@ install -d -m 0700 "$DEST"
 
 tmpdir=""
 cleanup() {
-  [ -n "$tmpdir" ] && rm -rf "$tmpdir"
+  if [ -n "$tmpdir" ]; then
+    rm -rf "$tmpdir"
+  fi
 }
 trap cleanup EXIT
 
