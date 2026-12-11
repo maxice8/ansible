@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Configure Tailscale Serve endpoints when tailscaled is connected.
+set -euo pipefail
+
+state=""
+for _ in 1 2 3 4 5; do
+  state=$(tailscale status --json 2>/dev/null | jq -r '.BackendState // empty' 2>/dev/null || true)
+  if [ "$state" = "Running" ]; then
+    break
+  fi
+  sleep 1
+done
+
+if [ "$state" != "Running" ]; then
+  exit 0
+fi
+
+exec tailscale serve --bg --yes --https=8888 http://127.0.0.1:8888

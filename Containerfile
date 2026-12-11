@@ -31,6 +31,7 @@ RUN chmod 0440 /etc/sudoers.d/* && \
       podman-auto-update.timer \
       homelab-secrets.service \
       homelab-tailscale-enroll.service \
+      homelab-tailscale-serve.service \
       homelab-backup-capture.timer \
       netdata-heartbeat.timer \
       syncthing-heartbeat.timer && \
