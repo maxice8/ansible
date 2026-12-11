@@ -17,6 +17,9 @@ Volume=pingvin-share-images.volume:/opt/app/frontend/public/img:idmap
 
 Environment=TRUST_PROXY=true
 
+# Upstream entrypoint.sh runs as PID 1 without a SIGTERM trap or exec.
+Exec=sh -eu -c 'caddy_pid=""; frontend_pid=""; backend_pid=""; stop_all() { trap - TERM INT; kill -TERM $backend_pid $frontend_pid $caddy_pid 2>/dev/null || true; wait $backend_pid $frontend_pid $caddy_pid 2>/dev/null || true; exit 0; }; trap stop_all TERM INT; cp -rn /tmp/img/* /opt/app/frontend/public/img || true; caddy run --adapter caddyfile --config /opt/app/reverse-proxy/Caddyfile.trust-proxy & caddy_pid=$!; PORT=3333 HOSTNAME=0.0.0.0 node /opt/app/frontend/server.js & frontend_pid=$!; cd /opt/app/backend; ./node_modules/.bin/prisma migrate deploy; node dist/prisma/seed/config.seed.js; node dist/src/main & backend_pid=$!; wait "$backend_pid"'
+
 Tmpfs=/tmp:rw,nosuid,size=128m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1
