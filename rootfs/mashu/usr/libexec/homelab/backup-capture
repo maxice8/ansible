@@ -76,5 +76,6 @@ backup_dir() {
 
 backup_sqlite forgejo "$VOLUMES/systemd-forgejo-data/_data/data/gitea.db"
 backup_sqlite pocket-id "$VOLUMES/systemd-pocket-id-data/_data/pocket-id.db"
+backup_sqlite pocket-id-francis "$VOLUMES/systemd-pocket-id-data/_data/francis.db"
 backup_sqlite pingvin-share "$VOLUMES/systemd-pingvin-share-data/_data/pingvin-share.db"
 backup_dir syncthing "$VOLUMES/systemd-syncthing-data/_data/config"
