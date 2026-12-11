@@ -5,6 +5,7 @@ Description=Netdata System Monitoring
 Image=docker.io/netdata/netdata:stable
 AutoUpdate=registry
 ContainerName=netdata
+Label=diun.enable=false
 HostName=mashu
 Network=homelab-pomerium.network
 Network=homelab-egress.network

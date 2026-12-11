@@ -10,7 +10,7 @@ ContainerName=diun
 HostName=mashu
 Network=homelab-egress.network
 
-Timezone=local
+Timezone=UTC
 Volume=diun-data.volume:/data
 Volume=/run/podman/podman.sock:/var/run/docker.sock:ro
 
@@ -21,6 +21,7 @@ Environment=DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
 Environment=DIUN_DEFAULTS_WATCHMODE=tag
 Environment=DIUN_DEFAULTS_SORTTAGS=semver
 Environment=DIUN_DEFAULTS_MAXTAGS=1
+Environment=DIUN_DEFAULTS_NOTIFYON=new
 
 Label=diun.watch_mode=all
 Label=diun.include_tags=^[0-9]+[.][0-9]+$
