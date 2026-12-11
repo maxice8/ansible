@@ -2,7 +2,7 @@
 Description=Backrest Backup Service
 
 [Container]
-Image=ghcr.io/garethgeorge/backrest:v1.14
+Image=ghcr.io/garethgeorge/backrest:v1.15
 AutoUpdate=registry
 ContainerName=backrest
 Label=diun.watch_mode=all
