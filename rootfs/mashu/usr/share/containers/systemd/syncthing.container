@@ -2,7 +2,7 @@
 Description=Syncthing File Synchronization
 
 [Container]
-Image=docker.io/syncthing/syncthing:2.1
+Image=docker.io/syncthing/syncthing:2.2
 AutoUpdate=registry
 ContainerName=syncthing
 Label=diun.watch_mode=all
