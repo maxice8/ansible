@@ -2,7 +2,7 @@
 Description=Pocket ID (OIDC Provider)
 
 [Container]
-Image=ghcr.io/pocket-id/pocket-id:v2
+Image=ghcr.io/pocket-id/pocket-id:v3
 AutoUpdate=registry
 ContainerName=pocket-id
 Label=diun.watch_mode=all
@@ -14,12 +14,13 @@ User=5004:5004
 UserNS=auto:size=6000
 Timezone=local
 Volume=pocket-id-data.volume:/app/data:idmap
+Volume=pocket-id-cache.volume:/app/cache:idmap
 
 Secret=pocket_id_encryption_key,type=env,target=ENCRYPTION_KEY
 Environment=APP_URL=https://id.maxice8.com
 Environment=ACTORS_HOST=127.0.0.1
 Environment=TRUST_PROXY=true
-Environment=DB_CONNECTION_STRING=/app/data/pocket-id.db
+Environment=DB_CONNECTION_STRING=/app/data
 Environment=VERSION_CHECK_DISABLED=true
 Environment=ANALYTICS_DISABLED=true
 
