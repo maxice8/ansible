@@ -5,4 +5,3 @@ Description=Capture consistent directory snapshots from Podman Quadlet volumes
 Type=oneshot
 ExecStart=/usr/libexec/homelab/backup-capture
 ExecStopPost=/usr/bin/systemctl start forgejo.service pocket-id.service pingvin-share.service
-TimeoutStartSec=5min
