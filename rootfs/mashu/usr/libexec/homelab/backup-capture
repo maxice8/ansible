@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Capture consistent SQLite and directory snapshots from Podman Quadlet volumes.
+# Stop each stateful service and copy its volume data directory.
 set -euo pipefail
 
 VOLUMES="/var/lib/containers/storage/volumes"
@@ -8,50 +8,13 @@ DEST="/var/lib/data/backup-capture"
 umask 077
 install -d -m 0700 "$DEST"
 
-tmpdir=""
+stopped_service=""
 cleanup() {
-  if [ -n "$tmpdir" ]; then
-    rm -rf "$tmpdir"
+  if [ -n "$stopped_service" ]; then
+    systemctl start "$stopped_service" || true
   fi
 }
 trap cleanup EXIT
-
-backup_sqlite() {
-  local name="$1"
-  local source="$2"
-  local base wal tmp_out
-
-  if [ ! -f "$source" ] || [ -L "$source" ]; then
-    echo "Invalid SQLite source: $source" >&2
-    exit 1
-  fi
-
-  tmp_out="$DEST/${name}.sqlite.new"
-  rm -f "$tmp_out"
-  tmpdir=$(mktemp -d -p "$DEST")
-  base=$(basename "$source")
-  cp "$source" "$tmpdir/$base"
-
-  wal="${source}-wal"
-  if [ -e "$wal" ]; then
-    if [ ! -f "$wal" ] || [ -L "$wal" ]; then
-      echo "Invalid WAL file: $wal" >&2
-      exit 1
-    fi
-    cp "$wal" "$tmpdir/${base}-wal"
-  fi
-
-  sqlite3 "$tmpdir/$base" ".backup '${tmp_out}'"
-  if [ "$(sqlite3 "$tmp_out" 'PRAGMA quick_check;')" != "ok" ]; then
-    echo "SQLite integrity check failed for $name" >&2
-    exit 1
-  fi
-
-  chmod 0600 "$tmp_out"
-  mv -f "$tmp_out" "$DEST/${name}.sqlite"
-  rm -rf "$tmpdir"
-  tmpdir=""
-}
 
 backup_dir() {
   local name="$1"
@@ -74,8 +37,26 @@ backup_dir() {
   rm -rf "$tmp_old"
 }
 
-backup_sqlite forgejo "$VOLUMES/systemd-forgejo-data/_data/data/gitea.db"
-backup_sqlite pocket-id "$VOLUMES/systemd-pocket-id-data/_data/pocket-id.db"
-backup_sqlite pocket-id-francis "$VOLUMES/systemd-pocket-id-data/_data/francis.db"
-backup_sqlite pingvin-share "$VOLUMES/systemd-pingvin-share-data/_data/pingvin-share.db"
-backup_dir syncthing "$VOLUMES/systemd-syncthing-data/_data/config"
+capture_service() {
+  local service="$1"
+  shift
+
+  stopped_service="$service"
+  systemctl stop "$service"
+  while [ "$#" -ge 2 ]; do
+    backup_dir "$1" "$2"
+    shift 2
+  done
+  systemctl start "$service"
+  stopped_service=""
+}
+
+capture_service forgejo.service \
+  forgejo "$VOLUMES/systemd-forgejo-data/_data"
+
+capture_service pocket-id.service \
+  pocket-id "$VOLUMES/systemd-pocket-id-data/_data"
+
+capture_service pingvin-share.service \
+  pingvin-share "$VOLUMES/systemd-pingvin-share-data/_data" \
+  pingvin-share-images "$VOLUMES/systemd-pingvin-share-images/_data"

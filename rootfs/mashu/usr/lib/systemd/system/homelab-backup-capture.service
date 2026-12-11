@@ -1,9 +1,8 @@
 [Unit]
-Description=Capture consistent database snapshots from Podman Quadlet volumes
+Description=Capture consistent directory snapshots from Podman Quadlet volumes
 
 [Service]
 Type=oneshot
-ExecStartPre=/usr/bin/systemctl stop syncthing.service
 ExecStart=/usr/libexec/homelab/backup-capture
-ExecStopPost=/usr/bin/systemctl start syncthing.service
+ExecStopPost=/usr/bin/systemctl start forgejo.service pocket-id.service pingvin-share.service
 TimeoutStartSec=5min
