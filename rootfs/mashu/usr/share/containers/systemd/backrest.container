@@ -14,7 +14,6 @@ Network=homelab-egress.network
 Timezone=America/Sao_Paulo
 Volume=backrest-data.volume:/var/lib/data/backrest
 Volume=backrest-cache.volume:/var/cache/backrest
-Volume=/var/lib/containers/storage/volumes:/var/lib/containers/storage/volumes:ro
 Volume=/var/lib/data:/var/lib/data:ro
 
 Secret=backrest_repository_password,type=mount,target=/run/secrets/repository-password,mode=0400
