@@ -8,10 +8,9 @@ The host keeps only `/var/lib/homelab/age.key` (`0400 root:root`) outside the im
 
 ```sh
 make help                # List commands
-make build HOST=mashu    # Build the arm64 bootc image locally
+make build               # Build the arm64 bootc image locally
 make vm                  # Build local image and start an ephemeral bcvk VM
 make bootc-upgrade       # Upgrade Mashu over SSH
-make bootstrap           # Show bootstrap script options
 make secret              # Edit SOPS secrets for Mashu
 make lint                # Lint shell scripts with shellcheck
 make test                # Run repository tests
