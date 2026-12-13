@@ -1,8 +1,4 @@
 .age-key.txt
-.devenv/
-.direnv/
 .forgejo/
 .git/
-.venv/
-backups/
 tests/
