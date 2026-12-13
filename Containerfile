@@ -2,11 +2,11 @@ FROM quay.io/fedora/fedora-bootc:45
 
 LABEL org.opencontainers.image.source="https://git.maxice8.com/max/ansible"
 
-# Install Tailscale, zram defaults, and sqlite CLI; podman, nftables, jq, and curl
+# Install Tailscale and zram defaults; podman, nftables, jq, and curl
 # are already present in the Fedora bootc base image.
 RUN curl -fsSL https://pkgs.tailscale.com/stable/fedora/tailscale.repo \
       -o /etc/yum.repos.d/tailscale.repo && \
-    dnf install -y tailscale zram-generator-defaults sqlite && \
+    dnf install -y tailscale zram-generator-defaults && \
     dnf clean all
 
 COPY --from=ghcr.io/getsops/sops:v3.13.3-alpine /usr/local/bin/sops /usr/bin/sops
