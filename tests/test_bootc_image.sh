@@ -83,7 +83,8 @@ read_sync_array() {
 }
 
 test_secrets_match_sync_script() {
-  local podman_secrets host_creds container unit raw_line line secret cred key
+  local podman_secrets host_creds container_secrets="" unit_creds=""
+  local container unit raw_line line secret cred key sops_keys
   podman_secrets=$(read_sync_array PODMAN_SECRETS)
   host_creds=$(read_sync_array HOST_CREDENTIALS)
   [ -n "$podman_secrets" ] || fail "Empty PODMAN_SECRETS in sync-secrets"
@@ -96,6 +97,7 @@ test_secrets_match_sync_script() {
       if [[ "$line" == Secret=* ]]; then
         secret="${line#Secret=}"
         secret="${secret%%,*}"
+        container_secrets+="${secret}"$'\n'
         grep -qxF "$secret" <<< "$podman_secrets" ||
           fail "Missing $secret in sync-secrets PODMAN_SECRETS"
       fi
@@ -109,6 +111,7 @@ test_secrets_match_sync_script() {
       if [[ "$line" == LoadCredential=* ]]; then
         cred="${line#LoadCredential=}"
         cred="${cred%%:*}"
+        unit_creds+="${cred}"$'\n'
         grep -qxF "$cred" <<< "$host_creds" ||
           fail "Missing $cred in sync-secrets HOST_CREDENTIALS"
       fi
@@ -117,9 +120,26 @@ test_secrets_match_sync_script() {
 
   while IFS= read -r key; do
     [ -n "$key" ] || continue
+    grep -qxF "$key" <<< "$container_secrets" ||
+      fail "Unused $key in sync-secrets PODMAN_SECRETS"
     key="$key" yq -e 'has(strenv(key))' "$HOMELAB_DIR/secrets.sops.yaml" >/dev/null ||
       fail "Missing SOPS key $key in secrets.sops.yaml"
-  done <<< "${podman_secrets}"$'\n'"${host_creds}"
+  done <<< "$podman_secrets"
+
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    grep -qxF "$key" <<< "$unit_creds" ||
+      fail "Unused $key in sync-secrets HOST_CREDENTIALS"
+    key="$key" yq -e 'has(strenv(key))' "$HOMELAB_DIR/secrets.sops.yaml" >/dev/null ||
+      fail "Missing SOPS key $key in secrets.sops.yaml"
+  done <<< "$host_creds"
+
+  sops_keys=$(yq -r 'keys | .[] | select(. != "sops")' "$HOMELAB_DIR/secrets.sops.yaml")
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    grep -qxF "$key" <<< "${podman_secrets}"$'\n'"${host_creds}" ||
+      fail "Unused SOPS key $key in secrets.sops.yaml"
+  done <<< "$sops_keys"
 
   echo "test_secrets_match_sync_script ... ok"
 }
