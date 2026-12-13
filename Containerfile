@@ -32,6 +32,6 @@ RUN chmod 0440 /etc/sudoers.d/* && \
       homelab-secrets.service \
       homelab-tailscale-enroll.service \
       homelab-backup-capture.timer \
-      netdata-heartbeat.timer \
-      syncthing-heartbeat.timer && \
+      homelab-heartbeat@netdata.timer \
+      homelab-heartbeat@syncthing.timer && \
     systemctl --global enable podman.socket

@@ -1,0 +1,11 @@
+[Unit]
+Description=Send %i uptime heartbeat
+After=%i.service homelab-secrets.service
+Requisite=%i.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/podman healthcheck run %i
+ExecStart=/usr/bin/curl -fsS --max-time 10 --output /dev/null --proto =https --variable heartbeat@%d/%i_heartbeat_url --expand-url {{heartbeat:trim}}
+LoadCredential=%i_heartbeat_url
+TimeoutStartSec=30

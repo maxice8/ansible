@@ -1,5 +1,5 @@
 [Unit]
-Description=Periodic Netdata uptime heartbeat
+Description=Periodic %i uptime heartbeat
 
 [Timer]
 OnActiveSec=1min

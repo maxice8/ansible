@@ -84,7 +84,7 @@ read_sync_array() {
 
 test_secrets_match_sync_script() {
   local podman_secrets host_creds container_secrets="" unit_creds=""
-  local container unit raw_line line secret cred key sops_keys
+  local container unit unit_base raw_line line secret cred prefix instances instance resolved key sops_keys
   podman_secrets=$(read_sync_array PODMAN_SECRETS)
   host_creds=$(read_sync_array HOST_CREDENTIALS)
   [ -n "$podman_secrets" ] || fail "Empty PODMAN_SECRETS in sync-secrets"
@@ -106,14 +106,28 @@ test_secrets_match_sync_script() {
 
   for unit in "$SYSTEMD_DIR"/*.service; do
     [ -e "$unit" ] || continue
+    unit_base=$(basename "$unit")
     while IFS= read -r raw_line; do
       line="${raw_line#"${raw_line%%[![:space:]]*}"}"
       if [[ "$line" == LoadCredential=* ]]; then
         cred="${line#LoadCredential=}"
         cred="${cred%%:*}"
-        unit_creds+="${cred}"$'\n'
-        grep -qxF "$cred" <<< "$host_creds" ||
-          fail "Missing $cred in sync-secrets HOST_CREDENTIALS"
+        if [[ "$unit_base" == *@.service && "$cred" == *%i* ]]; then
+          prefix="${unit_base%.service}"
+          instances=$(grep -oE "${prefix}[[:alnum:]_.-]+\.(timer|service)" "$REPO_ROOT/Containerfile" | sed -E "s#^${prefix}##; s#\.(timer|service)\$##" | sort -u || true)
+          [ -n "$instances" ] || fail "No enabled instances in Containerfile for $unit_base"
+          while IFS= read -r instance; do
+            [ -n "$instance" ] || continue
+            resolved="${cred//%i/$instance}"
+            unit_creds+="${resolved}"$'\n'
+            grep -qxF "$resolved" <<< "$host_creds" ||
+              fail "Missing $resolved in sync-secrets HOST_CREDENTIALS"
+          done <<< "$instances"
+        else
+          unit_creds+="${cred}"$'\n'
+          grep -qxF "$cred" <<< "$host_creds" ||
+            fail "Missing $cred in sync-secrets HOST_CREDENTIALS"
+        fi
       fi
     done < "$unit"
   done
