@@ -3,7 +3,7 @@ Description=Pingvin Share X File Sharing
 
 # Attached ONLY to homelab-ingress.network (Internal=true): zero internet egress.
 [Container]
-Image=ghcr.io/smp46/pingvin-share-x:v2.2
+Image=ghcr.io/smp46/pingvin-share-x:v2.3
 AutoUpdate=registry
 ContainerName=pingvin-share
 Label=diun.watch_mode=all
