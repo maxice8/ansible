@@ -16,7 +16,8 @@ User=1234:1234
 UserNS=auto:size=6000
 Timezone=local
 
-# Add Secret=falcosidekick_discord_webhook_url,type=env,target=DISCORD_WEBHOOKURL for Discord alerts.
+Secret=falcosidekick_discord_webhook_url,type=env,target=DISCORD_WEBHOOKURL
+Environment=DISCORD_MINIMUMPRIORITY=warning
 Environment=WEBUI_URL=http://falcosidekick-ui:2802
 Environment=CUSTOMFIELDS=host:mashu
 
