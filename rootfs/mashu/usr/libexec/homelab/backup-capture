@@ -29,7 +29,11 @@ backup_dir() {
   fi
 
   rm -rf "$tmp_new" "$tmp_old"
-  cp -a "$source" "$tmp_new"
+  if [ -d "$target" ]; then
+    rsync -a --delete --link-dest="$target" "$source/" "$tmp_new/"
+  else
+    rsync -a "$source/" "$tmp_new/"
+  fi
   if [ -e "$target" ]; then
     mv "$target" "$tmp_old"
   fi
