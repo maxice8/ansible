@@ -1,0 +1,42 @@
+[Unit]
+Description=Redis Event Store for Falcosidekick UI
+
+# Attached ONLY to homelab-falco.network (Internal=true): zero internet egress.
+[Container]
+Image=docker.io/library/redis:8.6
+AutoUpdate=registry
+ContainerName=falcosidekick-redis
+Label=diun.watch_mode=all
+Label=diun.include_tags=^8[.][0-9]+$
+Network=homelab-falco.network
+
+User=999:999
+UserNS=auto:size=6000
+Timezone=local
+Volume=falcosidekick-redis-data.volume:/data:idmap
+
+Exec=redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy volatile-ttl
+
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=32m
+
+HealthCmd=CMD-SHELL redis-cli ping | grep -q PONG || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
+HealthTimeout=5s
+HealthStartPeriod=15s
+HealthOnFailure=kill
+Notify=healthy
+
+[Service]
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+TasksMax=64
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

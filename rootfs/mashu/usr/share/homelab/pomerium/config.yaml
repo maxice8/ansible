@@ -46,3 +46,13 @@ routes:
           or:
             - authenticated_user: true
 
+  - name: Falco
+    description: Runtime Security Monitoring
+    from: "https://falco.mashu.maxice8.com"
+    to: "http://falcosidekick-ui:2802"
+    allow_websockets: true
+    policy:
+      - allow:
+          or:
+            - authenticated_user: true
+

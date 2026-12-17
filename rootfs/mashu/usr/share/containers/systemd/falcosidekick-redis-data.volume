@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent Redis storage for Falcosidekick UI events
+
+[Volume]
+User=999
+Group=999

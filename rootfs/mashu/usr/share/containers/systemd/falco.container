@@ -1,0 +1,54 @@
+[Unit]
+Description=Falco Runtime Security Monitor
+After=podman.socket falcosidekick.service
+Requires=podman.socket
+Wants=falcosidekick.service
+
+# Attached ONLY to homelab-falco.network (Internal=true): zero internet egress.
+[Container]
+Image=docker.io/falcosecurity/falco:0.45.2
+AutoUpdate=registry
+ContainerName=falco
+HostName=mashu
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+[.][0-9]+$
+Network=homelab-falco.network
+
+Timezone=local
+Volume=/sys/kernel/tracing:/sys/kernel/tracing:ro
+Volume=/proc:/host/proc:ro
+Volume=/etc:/host/etc:ro
+Volume=/run/podman/podman.sock:/host/run/podman/podman.sock:ro
+Volume=/usr/share/homelab/falco/config.yaml:/etc/falco/config.d/99-homelab.yaml:ro
+
+SecurityLabelDisable=true
+DropCapability=ALL
+AddCapability=BPF
+AddCapability=DAC_READ_SEARCH
+AddCapability=PERFMON
+AddCapability=SYS_ADMIN
+AddCapability=SYS_PTRACE
+AddCapability=SYS_RESOURCE
+ReadOnly=true
+Tmpfs=/tmp:rw,nosuid,size=64m
+
+HealthCmd=CMD-SHELL curl -fsS http://127.0.0.1:8765/healthz > /dev/null || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
+HealthTimeout=5s
+HealthStartPeriod=30s
+HealthOnFailure=kill
+Notify=healthy
+
+[Service]
+Restart=on-failure
+RestartSec=5
+CPUWeight=50
+MemoryHigh=512M
+MemoryMax=768M
+TasksMax=128
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

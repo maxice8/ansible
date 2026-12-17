@@ -1,0 +1,45 @@
+[Unit]
+Description=Falcosidekick Event Forwarder
+After=falcosidekick-ui.service
+Wants=falcosidekick-ui.service
+
+[Container]
+Image=docker.io/falcosecurity/falcosidekick:2.35.1
+AutoUpdate=registry
+ContainerName=falcosidekick
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+[.][0-9]+$
+Network=homelab-falco.network
+Network=homelab-egress.network
+
+User=1234:1234
+UserNS=auto:size=6000
+Timezone=local
+
+# Add Secret=falcosidekick_discord_webhook_url,type=env,target=DISCORD_WEBHOOKURL for Discord alerts.
+Environment=WEBUI_URL=http://falcosidekick-ui:2802
+Environment=CUSTOMFIELDS=host:mashu
+
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=32m
+
+HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:2801/ping > /dev/null || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
+HealthTimeout=5s
+HealthStartPeriod=15s
+HealthOnFailure=kill
+Notify=healthy
+
+[Service]
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+TasksMax=64
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

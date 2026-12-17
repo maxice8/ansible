@@ -45,6 +45,12 @@ http:
         - websecure
       service: "syncthing.mashu.maxice8.com"
 
+    "falco.mashu.maxice8.com":
+      rule: "Host(`falco.mashu.maxice8.com`)"
+      entryPoints:
+        - websecure
+      service: "falco.mashu.maxice8.com"
+
   services:
 
     "git.maxice8.com":
@@ -78,6 +84,11 @@ http:
           - url: "http://pomerium:8080"
 
     "syncthing.mashu.maxice8.com":
+      loadBalancer:
+        servers:
+          - url: "http://pomerium:8080"
+
+    "falco.mashu.maxice8.com":
       loadBalancer:
         servers:
           - url: "http://pomerium:8080"

@@ -1,0 +1,46 @@
+[Unit]
+Description=Falcosidekick Web UI
+After=falcosidekick-redis.service
+Requires=falcosidekick-redis.service
+
+# Internal networks only: served through Pomerium with zero internet egress.
+[Container]
+Image=docker.io/falcosecurity/falcosidekick-ui:2.3.1
+AutoUpdate=registry
+ContainerName=falcosidekick-ui
+Label=diun.watch_mode=all
+Label=diun.include_tags=^[0-9]+[.][0-9]+[.][0-9]+$
+Network=homelab-pomerium.network
+Network=homelab-falco.network
+
+User=1234:1234
+UserNS=auto:size=6000
+Timezone=local
+
+Environment=FALCOSIDEKICK_UI_REDIS_URL=falcosidekick-redis:6379
+Environment=FALCOSIDEKICK_UI_DISABLEAUTH=true
+Environment=FALCOSIDEKICK_UI_TTL=14d
+
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,size=32m
+
+HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:2802/api/v1/healthz > /dev/null || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
+HealthTimeout=5s
+HealthStartPeriod=15s
+HealthOnFailure=kill
+Notify=healthy
+
+[Service]
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+TasksMax=64
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
