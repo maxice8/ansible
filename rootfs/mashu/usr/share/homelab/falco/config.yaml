@@ -13,30 +13,3 @@ webserver:
   listen_port: 8765
   listen_address: 127.0.0.1
   k8s_healthz_endpoint: /healthz
-
-load_plugins:
-  - container
-
-plugins:
-  - name: container
-    library_path: libcontainer.so
-    init_config:
-      label_max_len: 100
-      with_size: false
-      engines:
-        docker:
-          enabled: false
-        containerd:
-          enabled: false
-        cri:
-          enabled: false
-        lxc:
-          enabled: false
-        libvirt_lxc:
-          enabled: false
-        bpm:
-          enabled: false
-        podman:
-          enabled: true
-          sockets:
-            - /run/podman/podman.sock
