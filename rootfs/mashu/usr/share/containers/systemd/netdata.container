@@ -35,6 +35,9 @@ AddCapability=SYS_PTRACE
 AddCapability=SYS_ADMIN
 
 HealthCmd=CMD-SHELL curl -fsS http://127.0.0.1:19999/api/v1/info > /dev/null || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
 HealthTimeout=5s
 HealthStartPeriod=30s
 HealthOnFailure=kill

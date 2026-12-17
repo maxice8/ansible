@@ -30,6 +30,9 @@ ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 
 HealthCmd=["/app/pocket-id", "healthcheck"]
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
 HealthTimeout=5s
 HealthStartPeriod=20s
 HealthOnFailure=kill

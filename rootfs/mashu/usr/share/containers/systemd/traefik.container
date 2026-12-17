@@ -30,6 +30,9 @@ ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=32m
 
 HealthCmd=CMD-SHELL traefik healthcheck --ping --entrypoints.health.address=:9080 || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
 HealthTimeout=5s
 HealthStartPeriod=15s
 HealthOnFailure=kill

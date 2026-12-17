@@ -23,6 +23,9 @@ Exec=sh -eu -c 'caddy_pid=""; frontend_pid=""; backend_pid=""; stop_all() { trap
 Tmpfs=/tmp:rw,nosuid,size=128m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
 HealthTimeout=5s
 HealthStartPeriod=30s
 HealthOnFailure=kill

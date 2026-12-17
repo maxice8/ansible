@@ -27,6 +27,9 @@ ReadOnly=true
 Tmpfs=/tmp:rw,noexec,nosuid,size=64m
 
 HealthCmd=CMD-SHELL wget -qO- http://127.0.0.1:8384/rest/noauth/health > /dev/null || exit 1
+HealthInterval=60s
+HealthStartupInterval=2s
+HealthStartupTimeout=5s
 HealthTimeout=5s
 HealthStartPeriod=20s
 HealthOnFailure=kill
