@@ -1,0 +1,27 @@
+# Override the built-in container plugin config to add the rootless runner socket.
+# Mount outside /etc/falco/config.d/ and load with strategy: override
+# so Falco replaces the plugins list instead of duplicating it.
+plugins:
+  - name: container
+    library_path: libcontainer.so
+    init_config:
+      label_max_len: 100
+      with_size: false
+      engines:
+        podman:
+          enabled: true
+          sockets:
+            - /run/podman/podman.sock
+            - /run/user/5009/podman/podman.sock
+        docker:
+          enabled: false
+        containerd:
+          enabled: false
+        cri:
+          enabled: false
+        lxc:
+          enabled: false
+        libvirt_lxc:
+          enabled: false
+        bpm:
+          enabled: false

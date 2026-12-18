@@ -26,7 +26,11 @@ test_homelab_configs_parse() {
 
   while IFS= read -r -d '' path; do
     yaml_count=$((yaml_count + 1))
-    yq -e 'tag == "!!map"' "$path" >/dev/null || fail "Invalid YAML mapping: $path"
+    if [[ "$path" == "$HOMELAB_DIR/falco/rules.yaml" ]]; then
+      yq -e 'tag == "!!seq"' "$path" >/dev/null || fail "Invalid YAML sequence: $path"
+    else
+      yq -e 'tag == "!!map"' "$path" >/dev/null || fail "Invalid YAML mapping: $path"
+    fi
   done < <(find "$HOMELAB_DIR" -name '*.yaml' ! -name 'secrets.sops.yaml' -print0 | sort -z)
   [ "$yaml_count" -gt 0 ] || fail "Expected YAML config files under $HOMELAB_DIR"
 
@@ -164,6 +168,8 @@ test_runner_ids_consistent() {
   local volume="$QUADLET_DIR/forgejo-runner-data.volume"
   local container="$QUADLET_DIR/forgejo-runner.container"
   local config="$HOMELAB_DIR/forgejo-runner/config.json"
+  local falco_container="$QUADLET_DIR/falco.container"
+  local falco_plugins="$HOMELAB_DIR/falco/plugins.yaml"
 
   assert_contains "$sysusers" "g forgejo-runner 5012"
   assert_contains "$sysusers" "u runner-engine 5009:5012"
@@ -174,6 +180,9 @@ test_runner_ids_consistent() {
   assert_contains "$container" "/run/user/5009/podman/podman.sock"
   assert_contains "$container" "Slice=user-5009.slice"
   assert_contains "$config" "/run/user/5009/podman/podman.sock"
+  assert_contains "$falco_container" "/run/user/5009/podman"
+  assert_contains "$falco_container" "GroupAdd=5012"
+  assert_contains "$falco_plugins" "/run/user/5009/podman/podman.sock"
 
   echo "test_runner_ids_consistent ... ok"
 }
