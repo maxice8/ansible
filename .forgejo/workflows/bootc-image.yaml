@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Install build client tools
         shell: sh
-        run: apk add --no-cache git podman-remote curl jq
+        run: apk add --no-cache --usermode git podman-remote curl jq
 
       - name: Checkout repository
         uses: actions/checkout@v7
