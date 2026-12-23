@@ -10,19 +10,19 @@ jobs:
     runs-on: alpine
     # Checkout actions need Node; Alpine avoids Podman's absolute-symlink copy bug.
     container:
-      image: node:20-alpine
+      image: node:24-alpine
     steps:
       - name: Install checkout tools
         shell: sh
         run: apk add --no-cache git
 
       - name: Checkout repository history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Scan repository history
-        uses: docker://zricethezav/gitleaks:v8.30.0
+        uses: docker://zricethezav/gitleaks:v8.30.1
         with:
           args: git --redact --verbose

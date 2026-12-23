@@ -10,14 +10,14 @@ jobs:
     name: Lint and Test
     runs-on: alpine
     container:
-      image: node:20-alpine
+      image: node:24-alpine
     steps:
       - name: Install validation and test tools
         shell: sh
         run: apk add --no-cache bash git make jq yq-go shellcheck
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 

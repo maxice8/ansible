@@ -16,7 +16,7 @@ jobs:
     runs-on: alpine
     # Checkout actions need Node; Alpine avoids Podman's absolute-symlink copy bug.
     container:
-      image: node:20-alpine
+      image: node:24-alpine
       volumes:
         - /run/user/5009/podman/podman.sock:/var/run/docker.sock
     steps:
@@ -25,7 +25,7 @@ jobs:
         run: apk add --no-cache git docker-cli curl jq
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
