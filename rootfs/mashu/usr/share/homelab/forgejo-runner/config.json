@@ -10,7 +10,7 @@
     "labels": [
       "alpine:docker://alpine:latest",
       "docker:docker://docker:dind",
-      "ubuntu-latest:docker://node:20-bookworm"
+      "ubuntu-latest:docker://node:24-bookworm"
     ]
   },
   "cache": {
