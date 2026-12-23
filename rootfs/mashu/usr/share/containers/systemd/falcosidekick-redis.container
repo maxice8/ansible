@@ -3,7 +3,7 @@ Description=Redis Event Store for Falcosidekick UI
 
 # Attached ONLY to homelab-falco.network (Internal=true): zero internet egress.
 [Container]
-Image=docker.io/library/redis:8.6
+Image=docker.io/library/redis:8.12
 AutoUpdate=registry
 ContainerName=falcosidekick-redis
 Label=diun.watch_mode=all
