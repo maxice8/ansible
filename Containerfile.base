@@ -1,0 +1,13 @@
+FROM docker.io/library/node:24-alpine
+
+LABEL org.opencontainers.image.source="https://git.maxice8.com/max/ansible"
+
+RUN apk add --no-cache \
+      bash \
+      curl \
+      git \
+      jq \
+      make \
+      podman-remote \
+      shellcheck \
+      yq-go

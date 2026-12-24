@@ -1,0 +1,218 @@
+name: CI
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * *"
+
+jobs:
+  base:
+    name: Build Base Image
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master') }}
+    runs-on: alpine
+    # Stock docker:29-cli ships docker and git, so no bootstrap image is required.
+    container:
+      image: docker.io/library/docker:29-cli
+      volumes:
+        - /run/user/5009/podman/podman.sock:/var/run/docker.sock
+    steps:
+      - name: Checkout repository
+        shell: sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git init -q
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+          git -c "http.extraheader=Authorization: Basic ${AUTH}" fetch --depth 1 origin "${GITHUB_SHA}" || \
+            git -c "http.extraheader=Authorization: Basic ${AUTH}" fetch --depth 1 origin "${GITHUB_REF}"
+          git checkout -q --detach FETCH_HEAD
+
+      - name: Build and push ansible base image if needed
+        shell: sh
+        env:
+          DOCKER_BUILDKIT: "0"
+          IMAGE: git.maxice8.com/max/ansible
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_IMAGE: docker.io/library/node:24-alpine
+        run: |
+          set -eu
+          INPUT_HASH=$(sha256sum Containerfile.base | awk '{print $1}')
+          CURRENT_HASH=$(docker inspect --format '{{index .Config.Labels "org.homelab.base-hash"}}' "${IMAGE}:base" 2>/dev/null || true)
+          if [ -z "$CURRENT_HASH" ]; then
+            docker pull "${IMAGE}:base" || true
+            CURRENT_HASH=$(docker inspect --format '{{index .Config.Labels "org.homelab.base-hash"}}' "${IMAGE}:base" 2>/dev/null || true)
+          fi
+
+          if [ "$EVENT_NAME" != "schedule" ] && [ "$EVENT_NAME" != "workflow_dispatch" ] && [ "$CURRENT_HASH" = "$INPUT_HASH" ]; then
+            echo "Base image hash ${INPUT_HASH} unchanged; skipping rebuild."
+            exit 0
+          fi
+
+          docker pull "$BASE_IMAGE"
+          BASE_DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$BASE_IMAGE")
+
+          if [ "$EVENT_NAME" = "schedule" ] && [ "$CURRENT_HASH" = "$INPUT_HASH" ]; then
+            CURRENT_BASE=$(docker inspect --format '{{index .Config.Labels "org.homelab.base-digest"}}' "${IMAGE}:base" 2>/dev/null || true)
+            if [ -n "$CURRENT_BASE" ] && [ "$CURRENT_BASE" = "$BASE_DIGEST" ]; then
+              echo "Upstream base digest ${BASE_DIGEST} unchanged; skipping rebuild."
+              exit 0
+            fi
+          fi
+
+          trap 'docker logout git.maxice8.com >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login git.maxice8.com -u "$REGISTRY_USER" --password-stdin
+          docker build \
+            --pull \
+            --label "org.homelab.base-hash=${INPUT_HASH}" \
+            --label "org.homelab.base-digest=${BASE_DIGEST}" \
+            -f Containerfile.base \
+            -t "${IMAGE}:base" \
+            .
+          docker push "${IMAGE}:base"
+          docker image prune -f
+
+  qa:
+    name: Lint and Test
+    needs: [base]
+    if: ${{ github.event_name != 'schedule' && !cancelled() && (needs.base.result == 'success' || needs.base.result == 'skipped') }}
+    runs-on: alpine
+    # Run inside the pre-baked base image with no runtime package installs.
+    container:
+      image: git.maxice8.com/max/ansible:base
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run lint checks
+        shell: sh
+        run: make lint
+
+      - name: Run unit tests
+        shell: sh
+        run: make test
+
+  gitleaks:
+    name: Gitleaks Scan
+    needs: [base]
+    if: ${{ github.event_name != 'schedule' && !cancelled() && (needs.base.result == 'success' || needs.base.result == 'skipped') }}
+    runs-on: alpine
+    # Run inside the pre-baked base image with no runtime package installs.
+    container:
+      image: git.maxice8.com/max/ansible:base
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan repository history
+        uses: docker://zricethezav/gitleaks:v8.30.1
+        with:
+          args: git --redact --verbose
+
+  bootc:
+    name: Build and Push Mashu Image
+    needs: [base, qa, gitleaks]
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')) && !cancelled() && needs.base.result == 'success' && (needs.qa.result == 'success' || needs.qa.result == 'skipped') && (needs.gitleaks.result == 'success' || needs.gitleaks.result == 'skipped') }}
+    runs-on: alpine
+    # Run inside the pre-baked base image with no runtime package installs.
+    container:
+      image: git.maxice8.com/max/ansible:base
+      volumes:
+        - /run/user/5009/podman/podman.sock:/run/podman/podman.sock
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and push Mashu bootc image
+        shell: sh
+        env:
+          CONTAINER_HOST: unix:///run/podman/podman.sock
+          IMAGE: git.maxice8.com/max/mashu
+          REGISTRY_OWNER: ${{ github.repository_owner }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_IMAGE: quay.io/fedora/fedora-bootc:45
+        run: |
+          set -eu
+          SOURCE_HASH=$(git ls-tree -r HEAD -- Containerfile rootfs/mashu | sha256sum | awk '{print $1}')
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            CURRENT_SOURCE=$(podman-remote inspect --format '{{index .Config.Labels "org.homelab.source-hash"}}' "${IMAGE}:latest" 2>/dev/null || true)
+            if [ -z "$CURRENT_SOURCE" ]; then
+              podman-remote pull "${IMAGE}:latest" || true
+              CURRENT_SOURCE=$(podman-remote inspect --format '{{index .Config.Labels "org.homelab.source-hash"}}' "${IMAGE}:latest" 2>/dev/null || true)
+            fi
+            if [ -n "$CURRENT_SOURCE" ] && [ "$CURRENT_SOURCE" = "$SOURCE_HASH" ]; then
+              echo "Bootc source hash ${SOURCE_HASH} unchanged; skipping rebuild."
+              exit 0
+            fi
+          fi
+
+          trap 'podman-remote logout git.maxice8.com >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | podman-remote login git.maxice8.com -u "$REGISTRY_USER" --password-stdin
+          podman-remote pull "$BASE_IMAGE"
+          BASE_DIGEST=$(podman-remote inspect --format '{{index .RepoDigests 0}}' "$BASE_IMAGE")
+
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            CURRENT_BASE=$(podman-remote inspect --format '{{index .Config.Labels "org.homelab.base-digest"}}' "${IMAGE}:latest" 2>/dev/null || true)
+            if [ -z "$CURRENT_BASE" ]; then
+              podman-remote pull "${IMAGE}:latest" || true
+              CURRENT_BASE=$(podman-remote inspect --format '{{index .Config.Labels "org.homelab.base-digest"}}' "${IMAGE}:latest" 2>/dev/null || true)
+            fi
+            if [ -n "$CURRENT_BASE" ] && [ "$CURRENT_BASE" = "$BASE_DIGEST" ]; then
+              echo "Base image ${BASE_DIGEST} unchanged; skipping rebuild."
+              exit 0
+            fi
+          fi
+
+          podman-remote build \
+            --pull \
+            --build-arg HOST=mashu \
+            --label "org.homelab.source-hash=${SOURCE_HASH}" \
+            --label "org.homelab.base-digest=${BASE_DIGEST}" \
+            -f Containerfile \
+            -t "${IMAGE}:latest" \
+            -t "${IMAGE}:${COMMIT_SHA}" \
+            .
+          podman-remote push "${IMAGE}:${COMMIT_SHA}"
+          podman-remote push "${IMAGE}:latest"
+
+          # Keep the latest tag and the 3 newest commit tags in local runner storage.
+          # Remove older commit tags and dangling build layers while keeping cached base images.
+          podman-remote images "${IMAGE}" --format '{{.CreatedAt}} {{.Tag}}' \
+            | sort -r \
+            | awk '$NF != "latest" {print $NF}' \
+            | tail -n +4 \
+            | while IFS= read -r tag; do
+                podman-remote rmi "${IMAGE}:${tag}" || true
+              done
+          podman-remote image prune -f
+
+          # Keep the latest tag and the 3 newest commit-SHA packages in the Forgejo registry.
+          # Delete older 40-character commit-SHA package versions.
+          packages_json=$(curl -fsS -H "Authorization: token ${REGISTRY_TOKEN}" \
+            "https://git.maxice8.com/api/v1/packages/${REGISTRY_OWNER}?type=container&limit=50")
+          printf '%s\n' "$packages_json" \
+            | jq -r '.[] | select(.name == "mashu" and (.version | test("^[0-9a-f]{40}$"))) | "\(.created_at)\t\(.version)"' \
+            | sort -r \
+            | tail -n +4 \
+            | cut -f2 \
+            | while IFS= read -r version; do
+                curl -fsS -X DELETE -H "Authorization: token ${REGISTRY_TOKEN}" \
+                  "https://git.maxice8.com/api/v1/packages/${REGISTRY_OWNER}/container/mashu/${version}"
+              done
