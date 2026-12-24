@@ -10,7 +10,9 @@ on:
 jobs:
   ci-image:
     name: Build CI Image
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master') }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    outputs:
+      image: ${{ steps.build.outputs.image }}
     runs-on: alpine
     # Stock docker:29-cli ships docker and git, so no bootstrap image is required.
     container:
@@ -33,6 +35,7 @@ jobs:
           git checkout -q --detach FETCH_HEAD
 
       - name: Build and push ansible CI image if needed
+        id: build
         shell: sh
         env:
           DOCKER_BUILDKIT: "0"
@@ -40,6 +43,7 @@ jobs:
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_IMAGE: docker.io/library/node:24-alpine
         run: |
           set -eu
@@ -51,7 +55,26 @@ jobs:
           fi
 
           if [ "$EVENT_NAME" != "schedule" ] && [ "$EVENT_NAME" != "workflow_dispatch" ] && [ "$CURRENT_HASH" = "$INPUT_HASH" ]; then
-            echo "CI image hash ${INPUT_HASH} unchanged; skipping rebuild."
+            echo "CI image hash ${INPUT_HASH} unchanged; reusing ${IMAGE}:ci."
+            echo "image=${IMAGE}:ci" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            TARGET_IMAGE="${IMAGE}:ci-pr-${PR_NUMBER}"
+            PR_HASH=$(docker inspect --format '{{index .Config.Labels "com.maxice8.ci.input-hash"}}' "$TARGET_IMAGE" 2>/dev/null || true)
+            if [ "$PR_HASH" = "$INPUT_HASH" ]; then
+              echo "PR CI image ${TARGET_IMAGE} hash ${INPUT_HASH} unchanged; reusing."
+              echo "image=${TARGET_IMAGE}" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            docker build \
+              --label "com.maxice8.ci.input-hash=${INPUT_HASH}" \
+              -f Containerfile.ci \
+              -t "$TARGET_IMAGE" \
+              .
+            docker image prune -f
+            echo "image=${TARGET_IMAGE}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -62,6 +85,7 @@ jobs:
             CURRENT_BASE=$(docker inspect --format '{{index .Config.Labels "com.maxice8.ci.base-digest"}}' "${IMAGE}:ci" 2>/dev/null || true)
             if [ -n "$CURRENT_BASE" ] && [ "$CURRENT_BASE" = "$BASE_DIGEST" ]; then
               echo "Upstream CI base digest ${BASE_DIGEST} unchanged; skipping rebuild."
+              echo "image=${IMAGE}:ci" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           fi
@@ -76,7 +100,15 @@ jobs:
             -t "${IMAGE}:ci" \
             .
           docker push "${IMAGE}:ci"
+          docker images "${IMAGE}" --format '{{.CreatedAt}} {{.Tag}}' \
+            | sort -r \
+            | awk '$NF ~ /^ci-pr-/ {print $NF}' \
+            | tail -n +4 \
+            | while IFS= read -r tag; do
+                docker rmi "${IMAGE}:${tag}" || true
+              done
           docker image prune -f
+          echo "image=${IMAGE}:ci" >> "$GITHUB_OUTPUT"
 
   qa:
     name: Lint and Test
@@ -85,7 +117,7 @@ jobs:
     runs-on: alpine
     # Run inside the pre-baked CI image with no runtime package installs.
     container:
-      image: git.maxice8.com/max/ansible:ci
+      image: ${{ needs.ci-image.outputs.image || 'git.maxice8.com/max/ansible:ci' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -107,7 +139,7 @@ jobs:
     runs-on: alpine
     # Run inside the pre-baked CI image with no runtime package installs.
     container:
-      image: git.maxice8.com/max/ansible:ci
+      image: ${{ needs.ci-image.outputs.image || 'git.maxice8.com/max/ansible:ci' }}
     steps:
       - name: Checkout repository history
         uses: actions/checkout@v7
@@ -127,7 +159,7 @@ jobs:
     runs-on: alpine
     # Run inside the pre-baked CI image with no runtime package installs.
     container:
-      image: git.maxice8.com/max/ansible:ci
+      image: ${{ needs.ci-image.outputs.image || 'git.maxice8.com/max/ansible:ci' }}
       volumes:
         - /run/user/5009/podman/podman.sock:/run/podman/podman.sock
     steps:
