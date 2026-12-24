@@ -26,11 +26,7 @@ test_homelab_configs_parse() {
 
   while IFS= read -r -d '' path; do
     yaml_count=$((yaml_count + 1))
-    if [[ "$path" == "$HOMELAB_DIR/falco/rules.yaml" ]]; then
-      yq -e 'tag == "!!seq"' "$path" >/dev/null || fail "Invalid YAML sequence: $path"
-    else
-      yq -e 'tag == "!!map"' "$path" >/dev/null || fail "Invalid YAML mapping: $path"
-    fi
+    yq -e 'tag == "!!map"' "$path" >/dev/null || fail "Invalid YAML mapping: $path"
   done < <(find "$HOMELAB_DIR" -name '*.yaml' ! -name 'secrets.sops.yaml' -print0 | sort -z)
   [ "$yaml_count" -gt 0 ] || fail "Expected YAML config files under $HOMELAB_DIR"
 
@@ -164,6 +160,7 @@ test_secrets_match_sync_script() {
 
 test_runner_ids_consistent() {
   local sysusers="$MASHU_ROOT/usr/lib/sysusers.d/forgejo-runner.conf"
+  local subuid="$MASHU_ROOT/etc/subuid"
   local slice_dropin="$SYSTEMD_DIR/user-5009.slice.d/10-ci-limits.conf"
   local volume="$QUADLET_DIR/forgejo-runner-data.volume"
   local container="$QUADLET_DIR/forgejo-runner.container"
@@ -173,6 +170,7 @@ test_runner_ids_consistent() {
 
   assert_contains "$sysusers" "g forgejo-runner 5012"
   assert_contains "$sysusers" "u runner-engine 5009:5012"
+  assert_contains "$subuid" "runner-engine:500000:65536"
   assert_file "$slice_dropin" "Missing $slice_dropin"
   assert_contains "$volume" "User=5009"
   assert_contains "$volume" "Group=5012"

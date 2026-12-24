@@ -22,7 +22,6 @@ Volume=/run/podman/podman.sock:/host/run/podman/podman.sock:ro
 Volume=/run/user/5009/podman:/host/run/user/5009/podman:ro
 Volume=/usr/share/homelab/falco/config.yaml:/etc/falco/config.d/99-homelab.yaml:ro
 Volume=/usr/share/homelab/falco/plugins.yaml:/etc/falco/plugins.yaml:ro
-Volume=/usr/share/homelab/falco/rules.yaml:/etc/falco/rules.d/99-homelab.yaml:ro
 
 GroupAdd=5012
 Exec=/usr/bin/falco -o config_files[0]=/etc/falco/config.d -o config_files[1].path=/etc/falco/plugins.yaml -o config_files[1].strategy=override
