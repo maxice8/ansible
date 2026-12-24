@@ -9,7 +9,6 @@
     "shutdown_timeout": "0s",
     "labels": [
       "alpine:docker://alpine:latest",
-      "docker:docker://docker:dind",
       "ubuntu-latest:docker://node:24-bookworm"
     ]
   },
