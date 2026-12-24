@@ -8,8 +8,8 @@ on:
     - cron: "0 7 * * *"
 
 jobs:
-  base:
-    name: Build Base Image
+  ci-image:
+    name: Build CI Image
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master') }}
     runs-on: alpine
     # Stock docker:29-cli ships docker and git, so no bootstrap image is required.
@@ -32,7 +32,7 @@ jobs:
             git -c "http.extraheader=Authorization: Basic ${AUTH}" fetch --depth 1 origin "${GITHUB_REF}"
           git checkout -q --detach FETCH_HEAD
 
-      - name: Build and push ansible base image if needed
+      - name: Build and push ansible CI image if needed
         shell: sh
         env:
           DOCKER_BUILDKIT: "0"
@@ -43,15 +43,15 @@ jobs:
           BASE_IMAGE: docker.io/library/node:24-alpine
         run: |
           set -eu
-          INPUT_HASH=$(sha256sum Containerfile.base | awk '{print $1}')
-          CURRENT_HASH=$(docker inspect --format '{{index .Config.Labels "org.homelab.base-hash"}}' "${IMAGE}:base" 2>/dev/null || true)
+          INPUT_HASH=$(sha256sum Containerfile.ci | awk '{print $1}')
+          CURRENT_HASH=$(docker inspect --format '{{index .Config.Labels "com.maxice8.ci.input-hash"}}' "${IMAGE}:ci" 2>/dev/null || true)
           if [ -z "$CURRENT_HASH" ]; then
-            docker pull "${IMAGE}:base" || true
-            CURRENT_HASH=$(docker inspect --format '{{index .Config.Labels "org.homelab.base-hash"}}' "${IMAGE}:base" 2>/dev/null || true)
+            docker pull "${IMAGE}:ci" || true
+            CURRENT_HASH=$(docker inspect --format '{{index .Config.Labels "com.maxice8.ci.input-hash"}}' "${IMAGE}:ci" 2>/dev/null || true)
           fi
 
           if [ "$EVENT_NAME" != "schedule" ] && [ "$EVENT_NAME" != "workflow_dispatch" ] && [ "$CURRENT_HASH" = "$INPUT_HASH" ]; then
-            echo "Base image hash ${INPUT_HASH} unchanged; skipping rebuild."
+            echo "CI image hash ${INPUT_HASH} unchanged; skipping rebuild."
             exit 0
           fi
 
@@ -59,9 +59,9 @@ jobs:
           BASE_DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$BASE_IMAGE")
 
           if [ "$EVENT_NAME" = "schedule" ] && [ "$CURRENT_HASH" = "$INPUT_HASH" ]; then
-            CURRENT_BASE=$(docker inspect --format '{{index .Config.Labels "org.homelab.base-digest"}}' "${IMAGE}:base" 2>/dev/null || true)
+            CURRENT_BASE=$(docker inspect --format '{{index .Config.Labels "com.maxice8.ci.base-digest"}}' "${IMAGE}:ci" 2>/dev/null || true)
             if [ -n "$CURRENT_BASE" ] && [ "$CURRENT_BASE" = "$BASE_DIGEST" ]; then
-              echo "Upstream base digest ${BASE_DIGEST} unchanged; skipping rebuild."
+              echo "Upstream CI base digest ${BASE_DIGEST} unchanged; skipping rebuild."
               exit 0
             fi
           fi
@@ -70,22 +70,22 @@ jobs:
           printf '%s' "$REGISTRY_TOKEN" | docker login git.maxice8.com -u "$REGISTRY_USER" --password-stdin
           docker build \
             --pull \
-            --label "org.homelab.base-hash=${INPUT_HASH}" \
-            --label "org.homelab.base-digest=${BASE_DIGEST}" \
-            -f Containerfile.base \
-            -t "${IMAGE}:base" \
+            --label "com.maxice8.ci.input-hash=${INPUT_HASH}" \
+            --label "com.maxice8.ci.base-digest=${BASE_DIGEST}" \
+            -f Containerfile.ci \
+            -t "${IMAGE}:ci" \
             .
-          docker push "${IMAGE}:base"
+          docker push "${IMAGE}:ci"
           docker image prune -f
 
   qa:
     name: Lint and Test
-    needs: [base]
-    if: ${{ github.event_name != 'schedule' && !cancelled() && (needs.base.result == 'success' || needs.base.result == 'skipped') }}
+    needs: [ci-image]
+    if: ${{ github.event_name != 'schedule' && !cancelled() && (needs.ci-image.result == 'success' || needs.ci-image.result == 'skipped') }}
     runs-on: alpine
-    # Run inside the pre-baked base image with no runtime package installs.
+    # Run inside the pre-baked CI image with no runtime package installs.
     container:
-      image: git.maxice8.com/max/ansible:base
+      image: git.maxice8.com/max/ansible:ci
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -102,12 +102,12 @@ jobs:
 
   gitleaks:
     name: Gitleaks Scan
-    needs: [base]
-    if: ${{ github.event_name != 'schedule' && !cancelled() && (needs.base.result == 'success' || needs.base.result == 'skipped') }}
+    needs: [ci-image]
+    if: ${{ github.event_name != 'schedule' && !cancelled() && (needs.ci-image.result == 'success' || needs.ci-image.result == 'skipped') }}
     runs-on: alpine
-    # Run inside the pre-baked base image with no runtime package installs.
+    # Run inside the pre-baked CI image with no runtime package installs.
     container:
-      image: git.maxice8.com/max/ansible:base
+      image: git.maxice8.com/max/ansible:ci
     steps:
       - name: Checkout repository history
         uses: actions/checkout@v7
@@ -122,12 +122,12 @@ jobs:
 
   bootc:
     name: Build and Push Mashu Image
-    needs: [base, qa, gitleaks]
-    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')) && !cancelled() && needs.base.result == 'success' && (needs.qa.result == 'success' || needs.qa.result == 'skipped') && (needs.gitleaks.result == 'success' || needs.gitleaks.result == 'skipped') }}
+    needs: [ci-image, qa, gitleaks]
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')) && !cancelled() && needs.ci-image.result == 'success' && (needs.qa.result == 'success' || needs.qa.result == 'skipped') && (needs.gitleaks.result == 'success' || needs.gitleaks.result == 'skipped') }}
     runs-on: alpine
-    # Run inside the pre-baked base image with no runtime package installs.
+    # Run inside the pre-baked CI image with no runtime package installs.
     container:
-      image: git.maxice8.com/max/ansible:base
+      image: git.maxice8.com/max/ansible:ci
       volumes:
         - /run/user/5009/podman/podman.sock:/run/podman/podman.sock
     steps:
